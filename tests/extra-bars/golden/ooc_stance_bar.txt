@@ -1,0 +1,36 @@
+[    0] loaded gamepad-extra-bars
+[    0] event ADDON_LOADED "gamepad-extra-bars"
+[    0] event PLAYER_LOGIN
+[    0] hide GamepadExtraBarsCombatPageLTOwner
+[    0] register state driver GamepadExtraBarsCombatPageLTOwner combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadExtraBarsDisplayLT
+[    0] hide GamepadExtraBarsCombatPageRTOwner
+[    0] register state driver GamepadExtraBarsCombatPageRTOwner combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadExtraBarsDisplayRT
+[    0] register state driver GamepadExtraBarsCombatTap combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register attribute driver GamepadExtraBarsCombatTap tap-clock = "1"
+[    0] event PLAYER_ENTERING_WORLD true false
+[   50] press PADLTRIGGER -> none
+[  110] release PADLTRIGGER
+[  170] press PADLTRIGGER -> none
+[  180] hide GamepadExtraBarsOwner
+[  180] register state driver GamepadExtraBarsOwner combat = "[combat] combat; peaceful"
+[  180] show GamepadExtraBarsOwner
+[  180] show GamepadExtraBarsDisplayLT
+[  180] bind GamepadExtraBarsOwner PADDLEFT -> CLICK GamepadExtraBarsAction1:LeftButton (priority)
+[  180] bind GamepadExtraBarsOwner PADDUP -> CLICK GamepadExtraBarsAction2:LeftButton (priority)
+[  180] bind GamepadExtraBarsOwner PADDRIGHT -> CLICK GamepadExtraBarsAction3:LeftButton (priority)
+[  180] bind GamepadExtraBarsOwner PADDDOWN -> CLICK GamepadExtraBarsAction4:LeftButton (priority)
+[  180] bind GamepadExtraBarsOwner PAD3 -> CLICK GamepadExtraBarsAction5:LeftButton (priority)
+[  180] bind GamepadExtraBarsOwner PAD4 -> CLICK GamepadExtraBarsAction6:LeftButton (priority)
+[  180] bind GamepadExtraBarsOwner PAD2 -> CLICK GamepadExtraBarsAction7:LeftButton (priority)
+[  180] bind GamepadExtraBarsOwner PAD1 -> CLICK GamepadExtraBarsAction8:LeftButton (priority)
+[  230] ok: a stance bar overriding LT still allows the flyout
+[  230] release PADLTRIGGER
+[  240] clear bindings of GamepadExtraBarsOwner (8)
+[  240] hide GamepadExtraBarsOwner
+[  270] press PADLTRIGGER -> none
+[  330] release PADLTRIGGER
+[  390] press PADLTRIGGER -> none
+[  450] ok: a stance bar that is not overriding LT blocks it
+[  450] release PADLTRIGGER
