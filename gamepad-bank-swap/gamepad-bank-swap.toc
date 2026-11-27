@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: Gamepad: Bank Swap
+## Notes: With a bank open, press X on the selected item to move it between bag and bank. Native Gamepad UI only.
+## Version: 0.1.0
+
+BankSwap.lua

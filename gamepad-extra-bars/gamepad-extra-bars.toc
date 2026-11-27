@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: Gamepad: Extra Bars
+## Notes: Double-tap LT or RT and hold to open that trigger's Page 3 flyout on the native Gamepad UI. Works in combat. /extrabars
+## Version: 0.1.0
+## SavedVariables: GamepadExtraBarsDB
+## OptionalDeps: Blizzard_GamepadActionBars
+
+Core.lua
+CombatTap.lua
+Flyout.lua

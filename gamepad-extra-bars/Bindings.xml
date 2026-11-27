@@ -1,0 +1,4 @@
+<Bindings>
+ <Binding name="CLICK GamepadExtraBarsCombatPageLT:LeftButton" header="GAMEPADEXTRABARS" runOnUp="true"/>
+ <Binding name="CLICK GamepadExtraBarsCombatPageRT:LeftButton" runOnUp="true"/>
+</Bindings>
