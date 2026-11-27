@@ -164,7 +164,7 @@ end
 
 --- Opens the out-of-combat flyout for `side`: checks nothing is already held, points
 --- the owner's buttons at the Page 3 slots, shows the display and installs override
---- bindings, closing again if any of them did not take effect.
+--- bindings.
 local function Open(side, page)
  if not native.BankMatches(page, side.bank) then return end
  for _, key in ipairs(keys) do
@@ -176,7 +176,7 @@ local function Open(side, page)
  state.active = side
  binder.ShowOwner(side, slots)
  RefreshDisplay(side, true)
- if not binder.BindOwner() then Close() return end
+ binder.BindOwner()
  side.revealed = true
  native.SetFocusHidden(page)
 end

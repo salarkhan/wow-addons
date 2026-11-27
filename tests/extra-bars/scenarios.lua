@@ -164,12 +164,15 @@ Scenario('ooc_stance_bar', {}, function(w)
  w:Release(LT); w:Advance(40)
 end)
 
+-- Another owner holds a binding that beats ours on one key. The flyout opens
+-- anyway; only that key keeps its other binding.
 Scenario('ooc_binding_conflict', {}, function(w)
  Boot(w)
  w:StickyOverride('PAD2', 'SOMETHING_ELSE')
  DoubleTap(w, LT)
- w:Expect(w:Resolve(A) == nil, 'flyout backs out when one of its bindings does not take')
- w:Snapshot('after failed open')
+ w:Expect(w:Resolve(A) == oocA, 'flyout opens despite one conflicting binding')
+ w:Expect(w:Resolve('PAD2') == 'SOMETHING_ELSE', 'the conflicting key keeps its other binding')
+ w:Snapshot('open with one conflict')
  w:Release(LT); w:Advance(40)
 end)
 

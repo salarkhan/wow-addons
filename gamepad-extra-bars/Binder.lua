@@ -102,19 +102,9 @@ function binder.ShowOwner(side, slots)
  owner:Show()
 end
 
---- Installs the owner's override bindings for the eight keys, then verifies each
---- one actually took effect (another addon or the user's own bindings could win).
---- Returns false at the first binding that did not.
----@return boolean
+--- Installs the owner's priority override bindings for the eight keys.
 function binder.BindOwner()
  for i, key in ipairs(keys) do SetOverrideBindingClick(owner, true, key, buttons[i]:GetName(), 'LeftButton') end
- if GetBindingAction then
-  for i, key in ipairs(keys) do
-   local binding = GetBindingAction(key, true)
-   if not ns.Safe(binding) or binding ~= 'CLICK ' .. buttons[i]:GetName() .. ':LeftButton' then return false end
-  end
- end
- return true
 end
 
 --- Out of combat: clears the owner's override bindings and hides it.
