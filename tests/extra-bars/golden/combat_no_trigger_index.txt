@@ -212,7 +212,7 @@ frames:
   GamepadExtraBarsCombatTap1 Frame [SecureHandlerBaseTemplate] shown=true visible=true size=2x2
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = false
@@ -220,7 +220,7 @@ frames:
   GamepadExtraBarsCombatTap2 Frame [SecureHandlerBaseTemplate] shown=true visible=true size=2x2
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = false

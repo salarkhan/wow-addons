@@ -64,19 +64,19 @@ local function EnableDrag(cell, d, index)
  cell:RegisterForDrag('LeftButton')
  cell:SetScript('OnReceiveDrag', function()
   local slot = EditableSlot(d, index)
-  if not slot or not PlaceAction then return end
+  if not slot then return end
   local cursor = GetCursorInfo()
   if safe(cursor) and cursor then PlaceAction(slot) end
  end)
  cell:SetScript('OnDragStart', function()
   local slot = EditableSlot(d, index)
-  if not slot or not PickupAction then return end
+  if not slot then return end
   local cursor = GetCursorInfo()
   if not safe(cursor) or cursor then return end
-  local locked = Settings and Settings.GetValue and Settings.GetValue('lockActionBars')
-  local modified = IsModifiedClick and IsModifiedClick('PICKUPACTION')
+  local locked = Settings.GetValue('lockActionBars')
+  local modified = IsModifiedClick('PICKUPACTION')
   if not safe(locked) or not safe(modified) or (locked and not modified) then return end
-  local copy = IsAnyIconSelectorPopupFrameShown and IsAnyIconSelectorPopupFrameShown()
+  local copy = IsAnyIconSelectorPopupFrameShown()
   if safe(copy) then PickupAction(slot, copy) end
  end)
 end
@@ -84,17 +84,16 @@ end
 --- Hides the tooltip if this icon owns it and stops it refreshing.
 local function HideActionTooltip(cell)
  cell.UpdateTooltip = nil
- if GameTooltip and GameTooltip:IsOwned(cell) then GameTooltip:Hide() end
+ if GameTooltip:IsOwned(cell) then GameTooltip:Hide() end
 end
 
 --- Shows the action tooltip for an icon. Assigned to cell.UpdateTooltip so the
 --- client re-calls it to keep the tooltip fresh while hovered.
 local function ShowActionTooltip(cell)
- if not GameTooltip or not cell.actionSlot then return end
- local hasAction = cell.hasIcon
- if C_ActionBar and C_ActionBar.HasAction then hasAction = C_ActionBar.HasAction(cell.actionSlot) end
+ if not cell.actionSlot then return end
+ local hasAction = C_ActionBar.HasAction(cell.actionSlot)
  if not safe(hasAction) or not hasAction then HideActionTooltip(cell) return end
- if C_CVar and C_CVar.GetCVarBool and C_CVar.GetCVarBool('UberTooltips') and GameTooltip_SetDefaultAnchor then
+ if C_CVar.GetCVarBool('UberTooltips') then
   GameTooltip_SetDefaultAnchor(GameTooltip, cell)
  else
   GameTooltip:SetOwner(cell, 'ANCHOR_RIGHT')
@@ -177,11 +176,11 @@ local function CreateDisplay(side)
   cell.count:SetPoint('BOTTOMRIGHT', -2, 2)
   local textOverlay = CreateFrame('Frame', nil, cell)
   textOverlay:SetAllPoints()
-  if textOverlay.SetFrameLevel and cell.cooldown.GetFrameLevel then textOverlay:SetFrameLevel(cell.cooldown:GetFrameLevel() + 1) end
+  textOverlay:SetFrameLevel(cell.cooldown:GetFrameLevel() + 1)
   cell.Name = textOverlay:CreateFontString(nil, 'OVERLAY', 'GameFontHighlightSmallOutline')
   cell.Name:SetPoint('BOTTOM', 0, 2)
   cell.Name:SetWidth(36)
-  if cell.Name.SetMaxLines then cell.Name:SetMaxLines(1) end
+  cell.Name:SetMaxLines(1)
   d.icons[i] = cell
  end
  return d
@@ -231,7 +230,7 @@ function display.Paint(d)
    cell.normal:SetAtlas(style.prefix .. 'border-normal')
    cell.focusGlow:SetAtlas(style.glow)
    cell.border:SetAtlas(style.border)
-   if cell.cooldown.SetSwipeTexture then cell.cooldown:SetSwipeTexture(style.swipe) end
+   cell.cooldown:SetSwipeTexture(style.swipe)
   end
   cell.SlotArt:SetAtlas(native.SlotAtlas(d.bar, i) or (style.prefix .. layout.icons[i].atlas .. '-normal'))
  end
@@ -242,31 +241,29 @@ end
 --- safe to do in combat.
 function display.RefreshActions(d, cooldownsOnly)
  if InCombatLockdown() and not cooldownsOnly then return end
- local getTexture = C_ActionBar and C_ActionBar.GetActionTexture or GetActionTexture
- if not getTexture then return end
  for i, cell in ipairs(d.icons) do
   local slot = d.slots[i]
   if not cooldownsOnly then
    cell.actionSlot = slot
-   local icon = getTexture(slot)
+   local icon = C_ActionBar.GetActionTexture(slot)
    cell.hasIcon = safe(icon) and icon ~= nil and icon ~= 0
    cell.icon:SetTexture(cell.hasIcon and icon or nil)
    cell.SlotArt:SetShown(not cell.hasIcon)
    cell.border:SetShown(cell.hasIcon)
    local name
-   if C_ActionBar and C_ActionBar.UsesActionText and C_ActionBar.GetActionText then
-    local usesText = C_ActionBar.UsesActionText(slot)
-    if safe(usesText) and usesText then name = C_ActionBar.GetActionText(slot) end
-   end
+   local usesText = C_ActionBar.UsesActionText(slot)
+   if safe(usesText) and usesText then name = C_ActionBar.GetActionText(slot) end
    cell.Name:SetText(safe(name) and name or '')
-   if GameTooltip and GameTooltip:IsOwned(cell) then ShowActionTooltip(cell) end
+   if GameTooltip:IsOwned(cell) then ShowActionTooltip(cell) end
   end
-  local count = cell.hasIcon and C_ActionBar and C_ActionBar.GetActionDisplayCount and C_ActionBar.GetActionDisplayCount(slot)
+  local count = cell.hasIcon and C_ActionBar.GetActionDisplayCount(slot)
   cell.count:SetText(safe(count) and count or '')
-  local duration = cell.hasIcon and C_ActionBar and C_ActionBar.GetActionCooldownDuration and C_ActionBar.GetActionCooldownDuration(slot)
-  if safe(duration) and duration and cell.cooldown.SetCooldownFromDurationObject then
+  local duration = cell.hasIcon and C_ActionBar.GetActionCooldownDuration(slot)
+  if safe(duration) and duration then
    cell.cooldown:SetCooldownFromDurationObject(duration)
-  elseif cell.cooldown.Clear then cell.cooldown:Clear() end
+  else
+   cell.cooldown:Clear()
+  end
  end
 end
 

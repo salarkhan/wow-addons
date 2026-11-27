@@ -168,10 +168,8 @@ end
 local function Open(side, page)
  if not native.BankMatches(page, side.bank) then return end
  for _, key in ipairs(keys) do
-  if IsKeyDown then
-   local down = IsKeyDown(key)
-   if not safe(down) or down then return end
-  end
+  local down = IsKeyDown(key)
+  if not safe(down) or down then return end
  end
  local _, slots = native.ReadBank(page, side.bank, #keys, ns.actionPage)
  if not slots then return end

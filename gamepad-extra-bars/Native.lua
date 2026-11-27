@@ -29,7 +29,7 @@ local hiddenFocus, hiddenFocusAlpha
 --- interface". If this is false the flyout has nothing to hook into.
 ---@return boolean
 function native.Ready()
- local style = C_CVar and C_CVar.GetCVar and C_CVar.GetCVar('InputDeviceInterfaceStyle')
+ local style = C_CVar.GetCVar('InputDeviceInterfaceStyle')
  return safe(style) and tonumber(style) == 1 and GamepadSharedUtility ~= nil and GamepadSharedUtility.InputBindingManager ~= nil
 end
 
@@ -142,13 +142,11 @@ function native.HighlightEnabled()
  return not safe(setting) or setting ~= false
 end
 
---- Whether an action slot is a valid gamepad storage slot (true if the client
---- cannot tell us).
+--- Whether an action slot is a valid gamepad storage slot.
 ---@param slot number
 ---@return boolean
 function native.IsValidSlot(slot)
- local valid = C_GamepadUI and C_GamepadUI.IsValidGamepadActionStorageSlotIndex
- local allowed = not valid or valid(slot)
+ local allowed = C_GamepadUI.IsValidGamepadActionStorageSlotIndex(slot)
  return safe(allowed) and allowed
 end
 

@@ -208,7 +208,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
     @opposite-index = 8
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -218,7 +218,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
     @opposite-index = 7
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -710,7 +710,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
     @opposite-index = 8
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -720,7 +720,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
     @opposite-index = 7
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -1200,7 +1200,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
     @opposite-index = 8
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -1210,7 +1210,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
     @opposite-index = 7
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -1693,7 +1693,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
     @opposite-index = 8
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -1703,7 +1703,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
     @opposite-index = 7
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -2186,7 +2186,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
     @opposite-index = 8
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -2196,7 +2196,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
     @opposite-index = 7
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -2695,7 +2695,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
     @opposite-index = 8
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
@@ -2705,7 +2705,7 @@ frames:
     @frameref-driver = handle of GamepadExtraBarsCombatTap
     @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
     @opposite-index = 7
-    @read-trigger = <snippet 527 bytes #1795790b>
+    @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true

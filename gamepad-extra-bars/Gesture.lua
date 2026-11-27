@@ -62,13 +62,11 @@ end
 --- held, or the native bar is not on page 1/2.
 local function Context()
  if InCombatLockdown() or state.unlocked or native.UIBlocked() then return end
- local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+ local focus = GetCurrentKeyBoardFocus()
  if not safe(focus) or focus then return end
- if IsKeyDown then
-  local lb = IsKeyDown(GAMEPAD_SHOULDER_LEFT or 'PADLSHOULDER')
-  local rb = IsKeyDown(GAMEPAD_SHOULDER_RIGHT or 'PADRSHOULDER')
-  if not safe(lb) or not safe(rb) or lb or rb then return end
- end
+ local lb = IsKeyDown(GAMEPAD_SHOULDER_LEFT or 'PADLSHOULDER')
+ local rb = IsKeyDown(GAMEPAD_SHOULDER_RIGHT or 'PADRSHOULDER')
+ if not safe(lb) or not safe(rb) or lb or rb then return end
  local page, current = native.Page()
  if ns.IsFlyoutSourcePage(current) then return page end
 end

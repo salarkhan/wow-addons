@@ -52,7 +52,7 @@ local modifiers = {
 -- If the client exposes no gamepad state to secure code, neither released nor held
 -- is true, which `sample` treats as "cannot tell"; /extrabars status reports that.
 local readTrigger = [[
- local state = GetGamePadState and GetGamePadState()
+ local state = GetGamePadState()
  local buttons = state and state.buttons
  if not buttons then return false, false end
  local driver = self:GetFrameRef("driver")
@@ -212,7 +212,7 @@ local guard = [[
 ---@param key string
 ---@return number|nil
 local function Index(key)
- local index = C_GamePad and C_GamePad.ButtonBindingToIndex and C_GamePad.ButtonBindingToIndex(key)
+ local index = C_GamePad.ButtonBindingToIndex(key)
  if not ns.IsSecret(index) and type(index) == 'number' and index >= 0 then return index + 1 end
 end
 
@@ -260,7 +260,7 @@ local function TriggerPrefixes()
  local left, right = '', ''
  for _, entry in ipairs(modifiers) do
   local prefix, cvar = entry[1], entry[2]
-  local key = C_CVar and C_CVar.GetCVar and C_CVar.GetCVar(cvar)
+  local key = C_CVar.GetCVar(cvar)
   if not ns.IsSecret(key) then
    if key == sides.left.trigger then
     left = left .. prefix

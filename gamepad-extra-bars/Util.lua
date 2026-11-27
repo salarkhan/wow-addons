@@ -28,10 +28,9 @@ local _, ns = ...
 
 --- Returns true if `value` is a "secret value": the client hides some data from
 --- addons during combat and any attempt to compare or do math on it errors.
---- Falls back to false on clients that do not have `issecretvalue` at all.
 ---@param value any
 ---@return boolean
-ns.IsSecret = function(value) return issecretvalue and issecretvalue(value) or false end
+ns.IsSecret = function(value) return issecretvalue(value) end
 
 --- Inverse of ns.IsSecret. Always check this before using a value read from a
 --- native gamepad frame (e.g. `if Safe(x) and x == 1`), otherwise combat can throw.
