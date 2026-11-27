@@ -58,7 +58,7 @@ saved variables:
   positions:
   scale = 1
   tapWindow = 280
-  visibility = "afterUse"
+  visibility = "held"
 frames:
   GamepadExtraBarsAction1 Button [SecureActionButtonTemplate] shown=true visible=true size=32x32 at CENTER>GamepadExtraBarsOwner:CENTER(-92,-7)
     @action = 301
@@ -519,3 +519,4 @@ frames:
 [  230] release PADLTRIGGER
 [  240] clear bindings of GamepadExtraBarsOwner (8)
 [  240] hide GamepadExtraBarsOwner
+[  240] hide GamepadExtraBarsDisplayLT

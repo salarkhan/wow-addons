@@ -114,7 +114,6 @@ ns.layout = {
 --   display   Display.lua's display object
 --   holder    Binder.lua's secure combat holder
 --   receiver  CombatTap.lua's secure sampler frame
---   revealed  true once the flyout has been used; drives 'afterUse' visibility
 local function Side(name, index, label, bank, direction, trigger)
  return {
   name = name, index = index, label = label, bank = bank, direction = direction, trigger = trigger,

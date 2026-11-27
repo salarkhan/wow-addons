@@ -37,7 +37,7 @@ saved variables:
   positions:
   scale = 1
   tapWindow = 120
-  visibility = "afterUse"
+  visibility = "held"
 frames:
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301

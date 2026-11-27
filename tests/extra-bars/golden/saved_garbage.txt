@@ -3,7 +3,7 @@
 [    0] event PLAYER_LOGIN
 [    0] event PLAYER_ENTERING_WORLD true false
 [   50] slash /extrabars status
-[   50] PRINT |cff88ccffGamepad Extra Bars:|r Double-tap window 280 ms, visibility afterUse, scale 1.00, inactive opacity 1.00
+[   50] PRINT |cff88ccffGamepad Extra Bars:|r Double-tap window 280 ms, visibility held, scale 1.00, inactive opacity 1.00
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r Native gamepad UI ready; active flyout: none
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r LT: combat holder not ready
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r RT: combat holder not ready

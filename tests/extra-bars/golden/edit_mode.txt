@@ -33,7 +33,7 @@ saved variables:
   positions:
   scale = 1
   tapWindow = 280
-  visibility = "afterUse"
+  visibility = "held"
 frames:
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
@@ -473,7 +473,7 @@ saved variables:
       y = 0.556
   scale = 1
   tapWindow = 280
-  visibility = "afterUse"
+  visibility = "held"
 frames:
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
@@ -879,7 +879,7 @@ frames:
   <anon top-level Frame 2> Frame shown=true visible=true
     scripts: OnEvent OnUpdate
     events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
-[  270] ok: flyouts hide again after Edit Mode (afterUse, unused)
+[  270] ok: flyouts hide again after Edit Mode (held)
 [  270] press PADLTRIGGER -> none
 [  330] release PADLTRIGGER
 [  390] press PADLTRIGGER -> none
@@ -899,7 +899,9 @@ frames:
 [  450] release PADLTRIGGER
 [  465] clear bindings of GamepadExtraBarsOwner (8)
 [  465] hide GamepadExtraBarsOwner
+[  465] hide GamepadExtraBarsDisplayLT
 [  490] slash /extrabars show always
+[  490] show GamepadExtraBarsDisplayLT
 [  490] show GamepadExtraBarsDisplayRT
 [  490] PRINT |cff88ccffGamepad Extra Bars:|r Flyout visibility: always
 == snapshot: moved display shown (t=490 combat=false lockdown=false) ==

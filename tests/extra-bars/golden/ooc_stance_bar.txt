@@ -29,6 +29,7 @@
 [  230] release PADLTRIGGER
 [  240] clear bindings of GamepadExtraBarsOwner (8)
 [  240] hide GamepadExtraBarsOwner
+[  240] hide GamepadExtraBarsDisplayLT
 [  270] press PADLTRIGGER -> none
 [  330] release PADLTRIGGER
 [  390] press PADLTRIGGER -> none

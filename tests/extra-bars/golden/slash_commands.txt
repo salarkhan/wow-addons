@@ -12,7 +12,7 @@
 [    0] event PLAYER_ENTERING_WORLD true false
 [   50] slash /extrabars 
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars tap <100-400>        double-tap window in ms
-[   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars show held|afterUse|always
+[   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars show held|always
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars combat on|off        double-tap detection in combat
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars opacity <0-1>        alpha of a shown-but-inactive flyout
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars scale <0.5-2>
@@ -56,7 +56,7 @@
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r PADRTRIGGER: physical input detected
 [   50] slash /extrabars nonsense
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars tap <100-400>        double-tap window in ms
-[   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars show held|afterUse|always
+[   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars show held|always
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars combat on|off        double-tap detection in combat
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars opacity <0-1>        alpha of a shown-but-inactive flyout
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r /extrabars scale <0.5-2>

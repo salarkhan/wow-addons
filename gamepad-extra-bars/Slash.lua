@@ -21,7 +21,7 @@ end
 
 local usage = {
  '/extrabars tap <100-400>        double-tap window in ms',
- '/extrabars show held|afterUse|always',
+ '/extrabars show held|always',
  '/extrabars combat on|off        double-tap detection in combat',
  '/extrabars opacity <0-1>        alpha of a shown-but-inactive flyout',
  '/extrabars scale <0.5-2>',

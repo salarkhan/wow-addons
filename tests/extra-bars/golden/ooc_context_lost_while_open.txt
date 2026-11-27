@@ -28,6 +28,7 @@
 [  230] press PADRTRIGGER -> none
 [  240] clear bindings of GamepadExtraBarsOwner (8)
 [  240] hide GamepadExtraBarsOwner
+[  240] hide GamepadExtraBarsDisplayLT
 [  270] ok: pressing the other trigger closes the flyout
 [  270] release PADRTRIGGER
 [  310] ok: stays closed until both triggers are released
@@ -36,6 +37,7 @@
 [  410] release PADLTRIGGER
 [  470] press PADLTRIGGER -> none
 [  480] show GamepadExtraBarsOwner
+[  480] show GamepadExtraBarsDisplayLT
 [  480] bind GamepadExtraBarsOwner PADDLEFT -> CLICK GamepadExtraBarsAction1:LeftButton (priority)
 [  480] bind GamepadExtraBarsOwner PADDUP -> CLICK GamepadExtraBarsAction2:LeftButton (priority)
 [  480] bind GamepadExtraBarsOwner PADDRIGHT -> CLICK GamepadExtraBarsAction3:LeftButton (priority)
@@ -46,6 +48,7 @@
 [  480] bind GamepadExtraBarsOwner PAD1 -> CLICK GamepadExtraBarsAction8:LeftButton (priority)
 [  540] clear bindings of GamepadExtraBarsOwner (8)
 [  540] hide GamepadExtraBarsOwner
+[  540] hide GamepadExtraBarsDisplayLT
 [  570] ok: a menu opening closes the flyout
 [  610] ok: menu closing does not reopen while the trigger is still held
 [  610] release PADLTRIGGER
@@ -53,6 +56,7 @@
 [  710] release PADLTRIGGER
 [  770] press PADLTRIGGER -> none
 [  780] show GamepadExtraBarsOwner
+[  780] show GamepadExtraBarsDisplayLT
 [  780] bind GamepadExtraBarsOwner PADDLEFT -> CLICK GamepadExtraBarsAction1:LeftButton (priority)
 [  780] bind GamepadExtraBarsOwner PADDUP -> CLICK GamepadExtraBarsAction2:LeftButton (priority)
 [  780] bind GamepadExtraBarsOwner PADDRIGHT -> CLICK GamepadExtraBarsAction3:LeftButton (priority)
@@ -90,7 +94,7 @@ saved variables:
   positions:
   scale = 1
   tapWindow = 280
-  visibility = "afterUse"
+  visibility = "held"
 frames:
   GamepadExtraBarsAction1 Button [SecureActionButtonTemplate] shown=true visible=false size=32x32 at CENTER>GamepadExtraBarsOwner:CENTER(-92,-7)
     @action = 301

@@ -37,29 +37,26 @@ local function ActiveSide()
  end
 end
 
---- Decides whether a side's display should be visible. It shows when Edit Mode is
---- unlocked, when it is the active flyout, in 'always' mode, or in 'afterUse' mode once
---- it has been used. Except for those first three cases, the native bar must also be
---- on page 1/2.
+--- Decides whether a side's display should be visible: while Edit Mode is unlocked,
+--- while it is the active flyout, or always in 'always' mode. It also needs the
+--- native bar to be readable.
 ---@param side table
 ---@param isActive boolean
 ---@param prepare boolean  the caller needs the native page even if the display stays hidden
 ---@return table|nil page  native page unit, nil if the native bar is unavailable
 ---@return boolean show
 local function ResolveVisibility(side, isActive, prepare)
- local mode = settings.Visibility()
- local always = state.unlocked or isActive or mode == 'always'
- local show = always or (mode == 'afterUse' and side.revealed)
- local page, current
+ local show = state.unlocked or isActive or settings.Visibility() == 'always'
+ local page
  -- While unlocked the native bar is in Blizzard's edit mode; still read its bank.
- if (show or prepare) and native.Ready() then page, current = native.Page(state.unlocked) end
- show = page and show and (always or ns.IsFlyoutSourcePage(current))
+ if (show or prepare) and native.Ready() then page = native.Page(state.unlocked) end
+ show = page and show
  return page, show and true or false
 end
 
 --- Central "make this side's display match reality" function. Decides whether the
---- display should be visible (Edit Mode, active, 'always', or 'afterUse' after use,
---- and the native bar is on page 1/2), builds it if needed, positions and paints it.
+--- display should be visible (see ResolveVisibility), builds it if needed, positions
+--- and paints it.
 --- In combat it can only show/hide and restyle; it never touches action contents.
 ---@param side table
 ---@param force boolean|nil   re-read the bank and repaint even if nothing looks changed
@@ -105,7 +102,6 @@ display.onMoved = function(side) RefreshDisplay(side, true) end
 binder.onHolderShown = function(side, shown)
  local d = side.display
  if shown then
-  side.revealed = true
   if d then display.RefreshActions(d, true) end
   native.SetFocusHidden(native.Page())
  else
@@ -164,7 +160,6 @@ local function Open(side, page)
  binder.ShowOwner(side, slots)
  RefreshDisplay(side, true)
  binder.BindOwner()
- side.revealed = true
  native.SetFocusHidden(page)
 end
 

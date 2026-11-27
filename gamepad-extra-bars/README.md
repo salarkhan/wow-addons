@@ -35,7 +35,7 @@ inside the restricted environment and binds the flyout from there.
 
 ```
 /extrabars tap <100-400>          double-tap window in ms (default 280)
-/extrabars show held|afterUse|always
+/extrabars show held|always         flyout only while held (default), or always
 /extrabars combat on|off          secure double-tap detection in combat (default on)
 /extrabars opacity <0-1>          alpha of a flyout that is shown but not active
 /extrabars scale <0.5-2>

@@ -14,7 +14,7 @@ ns.settings = settings
 -- Default settings. Any key missing from the saved DB is filled in from here on load.
 local defaults = {
  tapWindow = ns.tapDefault,  -- ms between the two presses
- visibility = 'afterUse',    -- held | afterUse | always
+ visibility = 'held',        -- held | always
  combatTap = true,           -- secure double-tap sampling in combat
  opacity = 1,                -- alpha of a flyout that is shown but not active
  scale = 1,
@@ -62,13 +62,12 @@ function settings.Get()
  return settings.db or defaults
 end
 
---- Normalized visibility setting: 'held' (only while holding), 'afterUse' (stays
---- visible once used) or 'always'. Anything unrecognized becomes 'afterUse'.
+--- Normalized visibility setting: 'held' (only while the flyout is held) or
+--- 'always'. Anything else, including the retired 'afterUse', becomes 'held'.
 ---@return string
 function settings.Visibility()
- local value = settings.Get().visibility
- if value == 'held' or value == 'always' then return value end
- return 'afterUse'
+ if settings.Get().visibility == 'always' then return 'always' end
+ return 'held'
 end
 
 --- Double-tap window in ms, clamped to [ns.tapMin, ns.tapMax] and rounded to 10.
@@ -113,13 +112,11 @@ function settings.SetTapWindow(ms)
  settings.db.tapWindow = math.floor(ms / 10 + .5) * 10
 end
 
---- Accepts 'held', 'afteruse' or 'always' (any case); anything else is ignored.
+--- Accepts 'held' or 'always' (any case); anything else is ignored.
 ---@param text string
 function settings.SetVisibility(text)
  local mode = text:lower()
- if mode == 'held' then settings.db.visibility = 'held'
- elseif mode == 'afteruse' then settings.db.visibility = 'afterUse'
- elseif mode == 'always' then settings.db.visibility = 'always' end
+ if mode == 'held' or mode == 'always' then settings.db.visibility = mode end
 end
 
 ---@param enabled boolean

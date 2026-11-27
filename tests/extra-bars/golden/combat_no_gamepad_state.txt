@@ -18,7 +18,7 @@
 [  630] ok: no flyout when secure code cannot read the pad
 [  630] release PADLTRIGGER
 [  750] slash /extrabars status
-[  750] PRINT |cff88ccffGamepad Extra Bars:|r Double-tap window 280 ms, visibility afterUse, scale 1.00, inactive opacity 1.00
+[  750] PRINT |cff88ccffGamepad Extra Bars:|r Double-tap window 280 ms, visibility held, scale 1.00, inactive opacity 1.00
 [  750] PRINT |cff88ccffGamepad Extra Bars:|r Native gamepad UI ready; active flyout: none
 [  750] PRINT |cff88ccffGamepad Extra Bars:|r LT: combat holder ready
 [  750] PRINT |cff88ccffGamepad Extra Bars:|r RT: combat holder ready

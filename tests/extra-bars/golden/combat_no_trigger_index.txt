@@ -10,7 +10,7 @@
 [    0] register driver GamepadExtraBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] event PLAYER_ENTERING_WORLD true false
 [   50] slash /extrabars status
-[   50] PRINT |cff88ccffGamepad Extra Bars:|r Double-tap window 280 ms, visibility afterUse, scale 1.00, inactive opacity 1.00
+[   50] PRINT |cff88ccffGamepad Extra Bars:|r Double-tap window 280 ms, visibility held, scale 1.00, inactive opacity 1.00
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r Native gamepad UI ready; active flyout: none
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r LT: combat holder ready
 [   50] PRINT |cff88ccffGamepad Extra Bars:|r RT: combat holder ready
@@ -37,7 +37,7 @@ saved variables:
   positions:
   scale = 1
   tapWindow = 280
-  visibility = "afterUse"
+  visibility = "held"
 frames:
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
