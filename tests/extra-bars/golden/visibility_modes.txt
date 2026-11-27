@@ -33,10 +33,6 @@ saved variables:
   tapWindow = 280
   visibility = "afterUse"
 frames:
-  GamepadExtraBarsCombatPageLT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
     @actionpage = 1
@@ -111,10 +107,6 @@ frames:
     @state-combat = "peaceful"
     @tap-prefix = ""
     scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
-  GamepadExtraBarsCombatPageRT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageRTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 309
     @actionpage = 1
@@ -444,7 +436,7 @@ frames:
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true
     scripts: OnEvent OnUpdate
-    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_BINDINGS UPDATE_MACROS
+    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
 [   50] press PADLTRIGGER -> none
 [  110] release PADLTRIGGER
 [  170] press PADLTRIGGER -> none
@@ -535,10 +527,6 @@ frames:
     @type = "action"
     @useOnKeyDown = true
     scripts: OnClick(client)
-  GamepadExtraBarsCombatPageLT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
     @actionpage = 1
@@ -613,10 +601,6 @@ frames:
     @state-combat = "peaceful"
     @tap-prefix = ""
     scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
-  GamepadExtraBarsCombatPageRT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageRTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 309
     @actionpage = 1
@@ -950,7 +934,7 @@ frames:
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true
     scripts: OnEvent OnUpdate
-    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_BINDINGS UPDATE_MACROS
+    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
 [  270] slash /extrabars opacity 0.4
 [  270] PRINT |cff88ccffGamepad Extra Bars:|r Inactive opacity: 0.40
 == snapshot: inactive opacity 0.4 (t=270 combat=false lockdown=false) ==
@@ -1025,10 +1009,6 @@ frames:
     @type = "action"
     @useOnKeyDown = true
     scripts: OnClick(client)
-  GamepadExtraBarsCombatPageLT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
     @actionpage = 1
@@ -1103,10 +1083,6 @@ frames:
     @state-combat = "peaceful"
     @tap-prefix = ""
     scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
-  GamepadExtraBarsCombatPageRT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageRTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 309
     @actionpage = 1
@@ -1440,7 +1416,7 @@ frames:
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true
     scripts: OnEvent OnUpdate
-    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_BINDINGS UPDATE_MACROS
+    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
 [  270] native page = 3
 [  290] event ACTIONBAR_SLOT_CHANGED 0
 [  290] slash /extrabars show always
@@ -1518,10 +1494,6 @@ frames:
     @type = "action"
     @useOnKeyDown = true
     scripts: OnClick(client)
-  GamepadExtraBarsCombatPageLT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
     @actionpage = 1
@@ -1596,10 +1568,6 @@ frames:
     @state-combat = "peaceful"
     @tap-prefix = ""
     scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
-  GamepadExtraBarsCombatPageRT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageRTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 309
     @actionpage = 1
@@ -1933,7 +1901,7 @@ frames:
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true
     scripts: OnEvent OnUpdate
-    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_BINDINGS UPDATE_MACROS
+    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
 [  290] native page = 1
 [  290] slash /extrabars show held
 [  290] hide GamepadExtraBarsDisplayLT
@@ -2011,10 +1979,6 @@ frames:
     @type = "action"
     @useOnKeyDown = true
     scripts: OnClick(client)
-  GamepadExtraBarsCombatPageLT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
     @actionpage = 1
@@ -2089,10 +2053,6 @@ frames:
     @state-combat = "peaceful"
     @tap-prefix = ""
     scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
-  GamepadExtraBarsCombatPageRT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageRTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 309
     @actionpage = 1
@@ -2426,7 +2386,7 @@ frames:
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true
     scripts: OnEvent OnUpdate
-    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_BINDINGS UPDATE_MACROS
+    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
 [  290] press PADRTRIGGER -> none
 [  350] release PADRTRIGGER
 [  410] press PADRTRIGGER -> none
@@ -2520,10 +2480,6 @@ frames:
     @type = "action"
     @useOnKeyDown = true
     scripts: OnClick(client)
-  GamepadExtraBarsCombatPageLT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
     @actionpage = 1
@@ -2598,10 +2554,6 @@ frames:
     @state-combat = "peaceful"
     @tap-prefix = ""
     scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
-  GamepadExtraBarsCombatPageRT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
-    @_onclick = <snippet 125 bytes #1845d971>
-    @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
-    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageRTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 309
     @actionpage = 1
@@ -2935,7 +2887,7 @@ frames:
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true
     scripts: OnEvent OnUpdate
-    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_BINDINGS UPDATE_MACROS
+    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
 [  470] release PADRTRIGGER
 [  480] clear bindings of GamepadExtraBarsOwner (8)
 [  480] hide GamepadExtraBarsOwner

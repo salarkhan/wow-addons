@@ -14,8 +14,8 @@ local _, ns = ...
 --   * out of combat, Gesture.lua's OnUpdate poll detects the double tap and Open
 --     applies override bindings on Binder.lua's owner frame;
 --   * in combat, the bindings are pre-wired on Binder.lua's per-side holders, whose
---     restricted snippets bind the keys themselves. They are triggered either by
---     the sampler in CombatTap.lua or by the manual "Hold ... in combat" keybinding.
+--     restricted snippets bind the keys themselves, triggered by the sampler in
+--     CombatTap.lua.
 --
 -- It also fills in the hook slots of earlier modules: display.onMoved,
 -- binder.onHolderShown and gesture.host.
@@ -118,34 +118,21 @@ binder.onHolderShown = function(side, shown)
 end
 
 --- Out of combat, point the combat holders at the current Page 3 slots and arm the
---- CombatTap sampler. Re-run whenever bindings, settings or the bank layout change,
---- because none of this can be edited once combat starts. A holder is only built when
---- its side has a manual hold key bound or combat double-tap is enabled.
+--- CombatTap sampler. Re-run whenever settings or the bank layout change, because
+--- none of this can be edited once combat starts. Holders are only built while
+--- combat double-tap is enabled.
 local function PrepareCombatBindings()
  if InCombatLockdown() then return end
  local page = native.Ready() and native.Page()
- local bound, holdKeys = {}, {}
- for _, side in ipairs(sideList) do
-  local first, second
-  if GetBindingKey then first, second = GetBindingKey(side.combatBinding) end
-  if safe(first) and type(first) == 'string' and first ~= '' then
-   bound[side] = true
-   holdKeys[first:match('[^-]+$') or first] = true
-  end
-  if safe(second) and type(second) == 'string' and second ~= '' then
-   bound[side] = true
-   holdKeys[second:match('[^-]+$') or second] = true
-  end
- end
  local tap = combatTap.Enabled()
  for _, side in ipairs(sideList) do
   local holder = side.holder
   local _, slots
-  if page and (bound[side] or tap) then _, slots = native.ReadBank(page, side.bank, #keys, ns.actionPage) end
+  if page and tap then _, slots = native.ReadBank(page, side.bank, #keys, ns.actionPage) end
   if slots then
    holder = holder or binder.CreateHolder(side)
    RefreshDisplay(side, not side.display, true)
-   binder.ArmHolder(side, slots, holdKeys)
+   binder.ArmHolder(side, slots)
   end
   if holder then holder:SetAttribute('ready', slots ~= nil and side.display ~= nil) end
  end
@@ -220,8 +207,6 @@ local eventHandlers = {
  ACTIONBAR_SLOT_CHANGED = function() RefreshAllActions(false) end,
  UPDATE_MACROS = function() RefreshAllActions(false) end,
  ACTIONBAR_UPDATE_COOLDOWN = function() RefreshAllActions(true) end,
- -- The hold keybinding may have changed; re-wire the combat holders.
- UPDATE_BINDINGS = PrepareCombatBindings,
  -- Input context was lost or re-established: drop the gesture, then refresh everything.
  PLAYER_REGEN_DISABLED = function() FullRefresh(true) end,
  PLAYER_ENTERING_WORLD = function() FullRefresh(true) end,
@@ -283,9 +268,7 @@ local function Status()
  ns.Print('Native gamepad UI ' .. (native.Ready() and 'ready' or 'not active') .. '; active flyout: ' .. (active and active.name or 'none'))
  for _, side in ipairs(sideList) do
   local holder = side.holder
-  local key = GetBindingKey and GetBindingKey(side.combatBinding)
-  ns.Print(side.label .. ': combat holder ' .. (holder and holder:GetAttribute('ready') and 'ready' or 'not ready')
-   .. (safe(key) and type(key) == 'string' and key ~= '' and (', hold binding ' .. key) or ''))
+  ns.Print(side.label .. ': combat holder ' .. (holder and holder:GetAttribute('ready') and 'ready' or 'not ready'))
  end
  combatTap.Status()
 end

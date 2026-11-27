@@ -28,11 +28,8 @@ bar to page 3 and set them there.
 
 Out of combat the addon polls the triggers and uses override bindings. In combat
 that is not allowed, so a secure handler samples the physical trigger state from
-inside the restricted environment and binds the flyout from there. If the client
-does not expose controller state to secure code, `/extrabars status` will say
-"physical input unavailable"; in that case bind **Hold LT Page 3 flyout in combat**
-/ **Hold RT ...** under Key Bindings > Gamepad Extra Bars to a spare button and hold
-that instead.
+inside the restricted environment and binds the flyout from there.
+`/extrabars status` reports whether that physical input is readable.
 
 ## Commands
 

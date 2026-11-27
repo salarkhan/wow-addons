@@ -8,11 +8,10 @@ local LT, RT = 'PADLTRIGGER', 'PADRTRIGGER'
 local LB = 'PADLSHOULDER'
 local A, X, UP = 'PAD1', 'PAD3', 'PADDUP'
 
--- Button names the addon creates (they are part of its API via Bindings.xml).
+-- Button names the addon creates.
 local oocA = 'CLICK GamepadExtraBarsAction8:LeftButton'
 local combatLeftA = 'CLICK GamepadExtraBarsCombatPageLTAction8:LeftButton'
 local combatRightA = 'CLICK GamepadExtraBarsCombatPageRTAction8:LeftButton'
-local holdLeft = 'CLICK GamepadExtraBarsCombatPageLT:LeftButton'
 
 local function Boot(w)
  w:LoadAddon()
@@ -270,39 +269,6 @@ Scenario('combat_driver_before_event', {}, function(w)
  w:Expect(w:Resolve(A) == nil, 'owner drops its bindings when the combat state arrives first')
  w:Snapshot('combat via driver first')
  w:Release(LT); w:Advance(120)
-end)
-
-Scenario('combat_manual_hold', {}, function(w)
- Boot(w)
- w:Bind('PADPADDLE1', holdLeft)
- w:Slash('combat off')
- w:Press('PADPADDLE1'); w:Advance(30)
- w:Expect(w:Resolve(A) == nil, 'hold key does nothing out of combat')
- w:Release('PADPADDLE1'); w:Advance(30)
- w:EnterCombat(); w:Advance(300)
- w:Snapshot('combat, tap off, hold bound')
- w:Press('PADPADDLE1'); w:Advance(30)
- w:Expect(w:Resolve(A) == combatLeftA, 'hold key opens the left holder in combat')
- TapKey(w, A)
- w:Release('PADPADDLE1'); w:Advance(30)
- w:Expect(w:Resolve(A) == nil, 'releasing the hold key closes it')
- CombatDoubleTap(w, LT)
- w:Expect(w:Resolve(A) == nil, 'double tap is off')
- w:Release(LT); w:Advance(60)
- w:LeaveCombat(); w:Advance(50)
-end)
-
-Scenario('combat_hold_key_overlaps_flyout_key', {}, function(w)
- Boot(w)
- w:Bind('PAD4', holdLeft)
- w:Advance(50)
- w:Snapshot('hold bound to PAD4')
- w:EnterCombat(); w:Advance(300)
- w:Press('PAD4'); w:Advance(30)
- w:Expect(w:Resolve(A) == combatLeftA, 'hold on PAD4 opens the flyout')
- w:Expect(w:Resolve('PAD4') == holdLeft, 'PAD4 is not taken over by the flyout')
- w:Release('PAD4'); w:Advance(30)
- w:LeaveCombat(); w:Advance(50)
 end)
 
 Scenario('combat_blocked_states', {}, function(w)

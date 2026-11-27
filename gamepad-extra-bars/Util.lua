@@ -107,8 +107,8 @@ ns.layout = {
 --   bank          which native bank the side reads (page.actionBars[bank])
 --   direction     -1 | +1, places the default position left/right of center
 --   trigger       binding name of the trigger
---   combatButton  name of the click button the manual hold keybinding targets
---   combatBinding that keybinding's action string
+--   framePrefix   global name prefix of the side's combat frames (holder is
+--                 framePrefix .. 'Owner', its buttons framePrefix .. 'Action' .. i)
 --   other         the opposite side
 -- Runtime, filled in lazily by later files:
 --   display   Display.lua's display object
@@ -116,10 +116,9 @@ ns.layout = {
 --   receiver  CombatTap.lua's secure sampler frame
 --   revealed  true once the flyout has been used; drives 'afterUse' visibility
 local function Side(name, index, label, bank, direction, trigger)
- local combatButton = 'GamepadExtraBarsCombatPage' .. label
  return {
   name = name, index = index, label = label, bank = bank, direction = direction, trigger = trigger,
-  combatButton = combatButton, combatBinding = 'CLICK ' .. combatButton .. ':LeftButton',
+  framePrefix = 'GamepadExtraBarsCombatPage' .. label,
  }
 end
 local left = Side('left', 1, 'LT', 'leftBar', -1, GAMEPAD_TRIGGER_LEFT or 'PADLTRIGGER')
@@ -128,12 +127,6 @@ left.other, right.other = right, left
 ns.sides = {left = left, right = right}
 -- Both sides in a fixed order (left first), for loops.
 ns.sideList = {left, right}
-
--- Key Bindings UI entries for the manual "Hold ... in combat" fallback (see Bindings.xml).
-BINDING_HEADER_GAMEPADEXTRABARS = 'Gamepad Extra Bars'
-for _, side in ipairs(ns.sideList) do
- _G['BINDING_NAME_' .. side.combatBinding] = 'Hold ' .. side.label .. ' Page 3 flyout in combat'
-end
 
 -- Mutable state read by more than one file:
 --   unlocked  true while Edit Mode is open: flyouts become draggable, the gesture is off

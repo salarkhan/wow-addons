@@ -9,11 +9,10 @@ local _, ns = ...
 --   holder   one secure frame per side (side.holder) that carries the bindings IN
 --            combat. Its restricted snippets (strings below) bind the keys and show
 --            the holder; showing is what means "open". They are triggered by the
---            sampler in CombatTap.lua or by the manual "Hold ... in combat" keybinding.
+--            sampler in CombatTap.lua.
 --
 -- Each kind clicks its own eight SecureActionButtons; button i fires the Page 3
--- slot behind ns.keys[i]. Frame names are part of the addon's API (Bindings.xml
--- and players' saved keybindings refer to them), so they must not change.
+-- slot behind ns.keys[i].
 --
 -- Public API (ns.binder): ShowOwner, BindOwner, HideOwner, OwnerShown,
 -- CreateHolder, ArmHolder, and the hook slot onHolderShown(side, shown).
@@ -37,7 +36,6 @@ binder.onHolderShown = nil
 --   combatOpen     if allowed (ready, in combat, other side not open), bind each key
 --                  (plus the modifier-prefixed spelling when `tap` is set) to the
 --                  holder's action buttons and show it. Showing is what means "open".
---   combatHold     click handler for the manual hold keybinding: down opens, up releases.
 local combatRelease = [[
  if self:IsShown() then
   self:ClearBindings()
@@ -59,10 +57,6 @@ local combatOpen = [[
   end
  end
  self:Show()
-]]
-local combatHold = [[
- local holder = self:GetFrameRef('holder')
- if down then holder:RunAttribute('open') else holder:RunAttribute('release') end
 ]]
 
 --- Builds the out-of-combat owner frame and its eight secure action buttons
@@ -119,14 +113,13 @@ function binder.OwnerShown()
  return owner ~= nil and owner:IsShown()
 end
 
---- Builds the secure holder for a side: the frame, eight secure action buttons it
---- clicks, and the invisible click-button the manual "Hold ... in combat" keybinding
---- points at. Links the two holders to each other so only one can be open at a time.
+--- Builds the secure holder for a side and the eight secure action buttons it
+--- clicks. Links the two holders to each other so only one can be open at a time.
 --- Its OnShow/OnHide report to binder.onHolderShown.
 ---@param side table
 ---@return table holder
 function binder.CreateHolder(side)
- local holder = CreateFrame('Frame', side.combatButton .. 'Owner', UIParent, 'SecureHandlerStateTemplate')
+ local holder = CreateFrame('Frame', side.framePrefix .. 'Owner', UIParent, 'SecureHandlerStateTemplate')
  holder:Hide()
  holder:SetSize(1, 1)
  holder:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', offscreen, offscreen)
@@ -138,7 +131,7 @@ function binder.CreateHolder(side)
  holder:SetScript('OnHide', function() binder.onHolderShown(side, false) end)
  holder.actions = {}
  for i = 1, #keys do
-  local button = CreateFrame('Button', side.combatButton .. 'Action' .. i, holder, 'SecureActionButtonTemplate')
+  local button = CreateFrame('Button', side.framePrefix .. 'Action' .. i, holder, 'SecureActionButtonTemplate')
   button:SetAllPoints(holder)
   button:RegisterForClicks('AnyDown', 'AnyUp')
   button:SetAttribute('type', 'action')
@@ -148,30 +141,19 @@ function binder.CreateHolder(side)
   holder.actions[i] = button
   holder:SetAttribute('button' .. i, button:GetName())
  end
- local bind = CreateFrame('Button', side.combatButton, UIParent, 'SecureHandlerClickTemplate')
- bind:SetSize(1, 1)
- bind:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', offscreen, offscreen)
- bind:EnableMouse(false)
- bind:RegisterForClicks('AnyDown', 'AnyUp')
- bind:SetFrameRef('holder', holder)
- bind:SetAttribute('_onclick', combatHold)
- holder.bind = bind
  side.holder = holder
  local other = side.other.holder
  if other then holder:SetFrameRef('other', other); other:SetFrameRef('other', holder) end
  return holder
 end
 
---- Out of combat: points a holder's buttons at `slots` and tells it which keys to
---- bind. Keys that are themselves a manual hold key (`holdKeys`) are left out so the
---- hold binding keeps working while the flyout is open.
+--- Out of combat: points a holder's buttons at `slots` and tells it which keys to bind.
 ---@param side table
----@param slots table     slots[1..8]
----@param holdKeys table  {[key] = true}
-function binder.ArmHolder(side, slots, holdKeys)
+---@param slots table  slots[1..8]
+function binder.ArmHolder(side, slots)
  local holder = side.holder
  for i, key in ipairs(keys) do
   holder.actions[i]:SetAttribute('action', slots[i])
-  holder:SetAttribute('key' .. i, not holdKeys[key] and key or nil)
+  holder:SetAttribute('key' .. i, key)
  end
 end
