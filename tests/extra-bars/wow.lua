@@ -1,29 +1,45 @@
 -- wow.lua: a small, deterministic stand-in for the parts of the WoW client that
 -- gamepad-extra-bars touches.
 --
--- It is NOT a faithful client. It exists for characterization testing: the
--- current addon and a refactored copy run against the same stubs, and their
--- recordings are compared. Where the real client's behaviour is unknown, the
--- stub picks one plausible behaviour and both versions see the same one.
+-- It exists for characterization testing: the current addon and a refactored
+-- copy run against the same client, and their recordings are compared.
 --
--- What it models:
---   * frames, textures, font strings, scripts, events, OnUpdate, visibility
---   * combat lockdown: protected calls made from insecure code during lockdown
---     are recorded as BLOCKED and not performed
---   * secure handlers: restricted snippets run as real Lua against frame handles
---     (_onattributechanged, _onstate-*, _onclick, wrapped OnClick, RunAttribute)
---   * the secure state driver manager: state/attribute drivers, macro
---     conditions, value coercion ("1" -> 1) and its updatetime clock
---   * override bindings (insecure and restricted), base bindings, key dispatch
---     with emulated modifiers, secure action buttons (a fired action is "cast")
---   * the native gamepad action bar, GamepadMode, the binding manager,
---     SmartNavigation, Edit Mode, tooltips, cursor and action slots
+-- Two layers:
 --
--- Assumptions that are guesses about the real client (shared by both versions):
---   * in a wrapped OnClick pre-body, `control` is a handle to the header that
---     supports GetFrameRef / RunAttribute
+--   Blizzard's real Lua (fetched by framexml/fetch.sh, pinned to the Forever
+--   1.60.1 client): the whole secure handler implementation from
+--   Blizzard_RestrictedAddOnEnvironment. Frame handles, restricted tables and
+--   environments, snippet compilation and execution, SecureHandlerWrapScript,
+--   SetFrameRef/Execute, the handler templates (built from the real
+--   SecureHandlerTemplates.xml) and SecureStateDriverManager all run unmodified.
+--
+--   This file (the "C side"): everything the client implements natively.
+--     * frames, textures, font strings, scripts, events, OnUpdate, visibility,
+--       templates, and the frame metatable Blizzard's code copies
+--     * security: issecure, securecall, forceinsecure, scrub, and combat
+--       lockdown. Protected calls made from tainted code during lockdown are
+--       recorded as BLOCKED and not performed
+--     * SecureCmdOptionParse (macro conditions)
+--     * override bindings, base bindings, key dispatch with emulated modifiers,
+--       and the click of a SecureActionButton (a fired action is logged as CAST)
+--     * controller state (C_GamePad.GetDeviceMappedState, IsKeyDown)
+--     * the native gamepad action bar, GamepadMode, the binding manager,
+--       SmartNavigation, Edit Mode, tooltips, cursor and action slots
+--
+-- Assumptions about the C side that could not be checked against source
+-- (shared by both versions under test):
+--   * taint: each script dispatch from the client starts secure if the handler
+--     is Blizzard/client code and tainted if it is addon code; direct Lua calls
+--     keep the caller's state
 --   * override binding precedence: sticky (test-only) > priority > most recent
 --   * a modified key ("CTRL-PAD1") falls back to the plain key if unbound
+--   * C_GamePad.ButtonBindingToIndex is 0-based and GetDeviceMappedState's
+--     `buttons` array is 1-based
+--   * entering/leaving a vehicle, override or possess bar fires
+--     UPDATE_BONUS_ACTIONBAR (which wakes the state driver manager)
+--   * SecureActionButtonTemplate's OnClick fires its action on key down when
+--     `useOnKeyDown` is set, otherwise on key up (Blizzard's SecureTemplates.lua
+--     is not loaded)
 
 local M = {}
 
@@ -47,11 +63,35 @@ local modifierCVars = {
  {'SHIFT', 'GamePadEmulateShift'},
 }
 
--- Methods a restricted frame handle exposes to snippets.
-local handleMethods = {
- 'GetAttribute', 'SetAttribute', 'IsShown', 'IsVisible', 'Show', 'Hide',
- 'SetBindingClick', 'ClearBindings', 'GetName',
+-- Blizzard files loaded from the FrameXML cache, in their .toc order.
+local blizzardDir = 'Blizzard_RestrictedAddOnEnvironment'
+local blizzardFiles = {
+ 'RestrictedInfrastructure.lua',
+ 'RestrictedEnvironment.lua',
+ 'RestrictedExecution.lua',
+ 'RestrictedFrames.lua',
+ 'SecureHandlers.lua',
+ 'SecureStateDriver.lua',
 }
+local blizzardTemplates = 'SecureHandlerTemplates.xml'
+
+-- Parameter lists for inline XML script bodies.
+local scriptParams = {
+ OnLoad = 'self', OnShow = 'self', OnHide = 'self', OnReceiveDrag = 'self',
+ OnClick = 'self, button, down', OnDoubleClick = 'self, button',
+ OnAttributeChanged = 'self, name, value', OnEnter = 'self, motion', OnLeave = 'self, motion',
+ OnDragStart = 'self, button', OnMouseUp = 'self, button', OnMouseDown = 'self, button',
+ OnMouseWheel = 'self, delta',
+}
+
+-- Script types every frame supports, plus the extra ones buttons support.
+local frameScripts = {
+ OnLoad = true, OnShow = true, OnHide = true, OnEvent = true, OnUpdate = true,
+ OnAttributeChanged = true, OnEnter = true, OnLeave = true, OnDragStart = true,
+ OnDragStop = true, OnReceiveDrag = true, OnMouseDown = true, OnMouseUp = true,
+ OnMouseWheel = true, OnSizeChanged = true,
+}
+local buttonScripts = {OnClick = true, PreClick = true, PostClick = true, OnDoubleClick = true}
 
 local function Pack(...) return {n = select('#', ...), ...} end
 
@@ -132,6 +172,13 @@ local function FormatPoints(points)
  return table.concat(parts, ' ')
 end
 
+local function DeepCopy(value)
+ if type(value) ~= 'table' then return value end
+ local copy = {}
+ for k, v in next, value do copy[k] = DeepCopy(v) end
+ return copy
+end
+
 -------------------------------------------------------------------------------
 -- Regions: textures, mask textures, font strings
 -------------------------------------------------------------------------------
@@ -181,21 +228,35 @@ end
 
 -------------------------------------------------------------------------------
 -- Frames
+--
+-- Blizzard's handle code builds "surrogate" copies of frames
+-- ({[0] = frame[0], [1] = frame}, same metatable) and calls frame methods on
+-- them, so every method first resolves a surrogate to its frame.
 -------------------------------------------------------------------------------
 
 local Frame = {}
-Frame.__index = Frame
+local FrameMethods = {}
+local FrameMT = {__index = FrameMethods}
 
 function Frame:HarnessLabel() return self.name or self.anonLabel end
 function Frame:GetName() return self.name end
 function Frame:GetParent() return self.parent end
+function Frame:GetObjectType() return self.kind end
+function Frame:IsObjectType(kind) return self.kind == kind or kind == 'Frame' end
 function Frame:IsForbidden() return false end
-function Frame:IsProtected() return self.protected end
+function Frame:HasAccessConstraints() return false end
+function Frame:HasAnyForbiddenAspects() return false end
+function Frame:SetForbidden() end
+--- Returns (isProtected, isExplicitlyProtected); secure templates are explicit.
+function Frame:IsProtected() return self.protected, self.protected end
+function Frame:HasScript(script)
+ return frameScripts[script] == true or (self.kind == 'Button' and buttonScripts[script] == true)
+end
 
--- False (and records BLOCKED) when insecure code touches a protected frame in combat.
+-- False (and records BLOCKED) when tainted code touches a protected frame in combat.
 function Frame:Allowed(what)
  local world = self.world
- if world.lockdown and world.secureDepth == 0 and self.protected then
+ if world.lockdown and not world.secure and self.protected then
   world:Log('BLOCKED %s on %s', what, self:HarnessLabel())
   return false
  end
@@ -285,11 +346,12 @@ function Frame:HookScript(script, fn)
  table.insert(self.hooks[script], fn)
 end
 
--- Runs a script handler and its hooks as insecure (addon) code.
+-- The client dispatching a script: the handler, then its hooks. Each call
+-- starts with the security of the function being called (see World:Dispatch).
 function Frame:Fire(script, ...)
  local handler = self.scripts[script]
- if handler then self.world:CallInsecure(handler, self, ...) end
- for _, hook in ipairs(self.hooks[script] or {}) do self.world:CallInsecure(hook, self, ...) end
+ if handler then self.world:Dispatch(handler, self, ...) end
+ for _, hook in ipairs(self.hooks[script] or {}) do self.world:Dispatch(hook, self, ...) end
 end
 
 function Frame:RegisterEvent(event) self.events[event] = true end
@@ -300,35 +362,26 @@ function Frame:IsEventRegistered(event) return self.events[event] == true end
 function Frame:SetAttribute(name, value)
  if not self:Allowed('SetAttribute ' .. tostring(name)) then return end
  self.attributes[name] = value
- self.world:AttributeChanged(self, name, value)
+ self:Fire('OnAttributeChanged', name, value)
 end
 function Frame:GetAttribute(name) return self.attributes[name] end
-
-function Frame:SetFrameRef(label, frame)
- if self:Allowed('SetFrameRef ' .. label) then self.refs[label] = frame end
-end
-
-function Frame:Execute(body)
- if not self:Allowed('Execute') then return end
- return self.world:RunSnippet(self, body, 'self', nil)
-end
-
-function Frame:SetBindingClick(priority, key, target, button)
- local world = self.world
- if world.secureDepth == 0 then error('SetBindingClick called outside the restricted environment', 2) end
- world:SetOverride(self, priority, key, 'CLICK ' .. target .. ':' .. (button or 'LeftButton'))
-end
-
-function Frame:ClearBindings()
- local world = self.world
- if world.secureDepth == 0 then error('ClearBindings called outside the restricted environment', 2) end
- world:ClearOverrides(self)
-end
 
 -- Cooldown frames.
 function Frame:SetSwipeTexture(texture) self.swipe = texture end
 function Frame:SetCooldownFromDurationObject(duration) self.cooldownValue = duration end
 function Frame:Clear() self.cooldownValue = nil end
+
+for name, fn in pairs(Frame) do
+ FrameMethods[name] = function(self, ...)
+  local inner = rawget(self, 1)
+  if inner ~= nil then self = inner end
+  return fn(self, ...)
+ end
+end
+
+local function IsFrame(value)
+ return type(value) == 'table' and getmetatable(value) == FrameMT
+end
 
 -------------------------------------------------------------------------------
 -- World
@@ -353,38 +406,65 @@ end
 
 local function ErrorText(err) return tostring(err) end
 
--- Runs fn as insecure code; an error is recorded and swallowed, as the client does.
-function World:CallInsecure(fn, ...)
- local depth = self.secureDepth
- self.secureDepth = 0
+--- True if fn is addon code (tainted); Blizzard and client code are secure.
+function World:IsAddonFunction(fn)
+ local cached = self.origins[fn]
+ if cached == nil then
+  local source = debug.getinfo(fn, 'S').source
+  cached = self.addonPrefix ~= nil and source:sub(1, #self.addonPrefix) == self.addonPrefix
+  self.origins[fn] = cached
+ end
+ return cached
+end
+
+--- Calls fn with an explicit security state; errors are recorded, not raised,
+--- as the client does. Restores the previous state afterwards.
+function World:Call(secure, fn, ...)
+ local saved = self.secure
+ self.secure = secure
  local args = Pack(...)
  local ok, err = xpcall(function() return fn(unpack(args, 1, args.n)) end, ErrorText)
- self.secureDepth = depth
+ self.secure = saved
  if not ok then self:Log('ERROR %s', err) end
 end
 
--- Runs fn at the current security level, recording (not raising) any error.
+--- The client calling a Lua function (script handler, event, OnUpdate):
+--- execution starts secure unless the function is addon code.
+function World:Dispatch(fn, ...)
+ self:Call(not self:IsAddonFunction(fn), fn, ...)
+end
+
+--- Runs fn at the current security state, recording (not raising) any error.
 function World:Protect(fn)
- local depth = self.secureDepth
- local ok, err = xpcall(fn, ErrorText)
- self.secureDepth = depth
- if not ok then self:Log('ERROR %s', err) end
+ self:Call(self.secure, fn)
+end
+
+--- Applies a (possibly comma-separated, possibly inherited) template.
+function World:ApplyTemplate(frame, name)
+ for part in name:gmatch('[^,%s]+') do
+  local template = self.templates[part]
+  if not template then error('template not modelled: ' .. part) end
+  if template.inherits then self:ApplyTemplate(frame, template.inherits) end
+  if template.protected then frame.protected = true end
+  if template.width then frame.width, frame.height = template.width, template.height end
+  for script, fn in pairs(template.scripts) do
+   if type(fn) == 'string' then fn = self.env[fn] end
+   frame.scripts[script] = fn
+  end
+ end
 end
 
 function World:CreateFrame(kind, name, parent, template)
  self.nextId = self.nextId + 1
  local frame = setmetatable({
+  [0] = newproxy(),
   world = self, id = self.nextId, kind = kind, name = name, parent = parent,
   template = template or '', shown = true, alpha = 1, scale = 1, width = 0, height = 0,
-  level = parent and (parent.level + 1) or 1, mouse = false, points = {},
-  attributes = {}, refs = {}, scripts = {}, hooks = {}, events = {},
-  children = {}, regions = {}, wraps = {}, clicks = {LeftButtonUp = true},
+  level = parent and (parent.level + 1) or 1, mouse = false, points = {}, protected = false,
+  attributes = {}, scripts = {}, hooks = {}, events = {},
+  children = {}, regions = {}, clicks = {LeftButtonUp = true},
   native = self.creatingNative,
- }, Frame)
- frame.protected = (template or ''):find('Secure') ~= nil
- if frame.protected and self.lockdown and self.secureDepth == 0 then
-  self:Log('WARNING protected frame %s created during lockdown', frame:HarnessLabel())
- end
+ }, FrameMT)
  if parent then table.insert(parent.children, frame) end
  table.insert(self.frames, frame)
  -- Anonymous frames are labelled by position (parent + child index, or order of
@@ -398,71 +478,20 @@ function World:CreateFrame(kind, name, parent, template)
   end
  end
  if name then self.env[name] = frame end
+ if template then self:ApplyTemplate(frame, template) end
+ if frame.protected and self.lockdown and not self.secure then
+  self:Log('WARNING protected frame %s created during lockdown', frame:HarnessLabel())
+ end
+ if frame.scripts.OnLoad then frame:Fire('OnLoad') end
  return frame
 end
 
 function World:NativeFrame(kind, name, parent, template)
+ local saved = self.creatingNative
  self.creatingNative = true
  local frame = self:CreateFrame(kind, name, parent, template)
- self.creatingNative = nil
+ self.creatingNative = saved
  return frame
-end
-
--- Restricted frame handle, as seen by snippets.
-function World:Handle(frame)
- if frame == nil then return nil end
- local handle = self.handles[frame]
- if handle then return handle end
- handle = {}
- for _, method in ipairs(handleMethods) do
-  handle[method] = function(_, ...) return frame[method](frame, ...) end
- end
- handle.GetFrameRef = function(_, label) return self:Handle(frame.refs[label]) end
- handle.RunAttribute = function(_, name, ...)
-  local body = frame.attributes[name]
-  if type(body) ~= 'string' then error('RunAttribute: no snippet ' .. tostring(name), 2) end
-  return self:RunSnippet(frame, body, 'self, ...', nil, ...)
- end
- setmetatable(handle, {__index = function(_, key) error('frame handle has no method ' .. tostring(key), 2) end})
- self.handles[frame] = handle
- return handle
-end
-
--- Compiles and runs a restricted snippet. `params` is the snippet's parameter
--- list (the first is always `self`, bound to a handle of `frame`).
-function World:RunSnippet(frame, body, params, extra, ...)
- local factory, err = loadstring('return function(' .. params .. ')\n' .. body .. '\nend', '=snippet')
- if not factory then error('snippet compile error: ' .. err, 0) end
- local world = self
- setfenv(factory, setmetatable({}, {
-  __index = function(_, key)
-   if extra and extra[key] ~= nil then return extra[key] end
-   local value = world.restricted[key]
-   if value ~= nil then return value end
-   if world.restrictedOptional[key] then return nil end
-   error('restricted environment has no global ' .. tostring(key), 2)
-  end,
-  __newindex = function(_, key) error('restricted environment global write: ' .. tostring(key), 2) end,
- }))
- local fn = factory()
- self.secureDepth = self.secureDepth + 1
- local results = Pack(pcall(fn, self:Handle(frame), ...))
- self.secureDepth = self.secureDepth - 1
- if not results[1] then error(results[2], 0) end
- return unpack(results, 2, results.n)
-end
-
-function World:AttributeChanged(frame, name, value)
- local template = frame.template
- if template:find('SecureHandlerAttributeTemplate', 1, true) and not name:find('^_') then
-  local body = frame.attributes._onattributechanged
-  if body then self:RunSnippet(frame, body, 'self, name, value', nil, name, value) end
- end
- if template:find('SecureHandlerStateTemplate', 1, true) then
-  local stateid = name:match('^state%-(.+)$')
-  local body = stateid and frame.attributes['_onstate-' .. stateid]
-  if body then self:RunSnippet(frame, body, 'self, stateid, newstate', nil, stateid, value) end
- end
 end
 
 -------------------------------------------------------------------------------
@@ -541,25 +570,19 @@ function World:ModifierPrefix()
  return prefix
 end
 
--- Something that state drivers depend on changed (combat, a macro condition, or
--- an emulated modifier, i.e. MODIFIER_STATE_CHANGED): the manager updates next
--- frame. Plain gamepad button changes do not wake it; it only sees them on its
--- own updatetime clock.
-function World:InputChanged() self.driverTimer = 0 end
-
-function World:Dispatch(action, down)
+function World:DispatchBinding(action, down)
  local name, button = (action or ''):match('^CLICK (.+):(.+)$')
  if not name then return end
  local frame = self.env[name]
- if type(frame) == 'table' and getmetatable(frame) == Frame then self:Click(frame, button, down) end
+ if IsFrame(frame) then self:Click(frame, button, down) end
 end
 
 function World:Press(key)
  if self.keys[key] then return end
  self.keys[key] = true
  if self:IsModifierKey(key) then
-  self:InputChanged()
   self:Log('press %s (emulated modifier)', key)
+  self:FireEvent('MODIFIER_STATE_CHANGED')
   return
  end
  local prefix = self:ModifierPrefix()
@@ -567,45 +590,37 @@ function World:Press(key)
  if not action and prefix ~= '' then action = self:Resolve(key) end
  self.pressed[key] = action
  self:Log('press %s%s -> %s', prefix, key, action or 'none')
- self:Protect(function() self:Dispatch(action, true) end)
+ self:DispatchBinding(action, true)
 end
 
 function World:Release(key)
  if not self.keys[key] then return end
  self.keys[key] = nil
- if self:IsModifierKey(key) then self:InputChanged() end
  local action = self.pressed[key]
  self.pressed[key] = nil
  self:Log('release %s', key)
- self:Protect(function() self:Dispatch(action, false) end)
+ if self:IsModifierKey(key) then self:FireEvent('MODIFIER_STATE_CHANGED') end
+ self:DispatchBinding(action, false)
 end
 
+--- A binding click: the client runs the button's OnClick (wrapped or not).
 function World:Click(frame, button, down)
  local kind = down and 'Down' or 'Up'
  if not (frame.clicks['Any' .. kind] or frame.clicks[button .. kind]) then return end
- for _, wrap in ipairs(frame.wraps.OnClick or {}) do
-  local header = self:Handle(wrap.header)
-  local allow = self:RunSnippet(frame, wrap.pre, 'self, button, down', {control = header, owner = header}, button, down)
-  if allow == false then
-   self:Log('click %s %s suppressed by wrapped pre-body', frame:HarnessLabel(), kind:lower())
-   return
-  end
- end
- if frame.template:find('SecureHandlerClickTemplate', 1, true) then
-  local body = frame.attributes._onclick
-  if body then self:RunSnippet(frame, body, 'self, button, down', nil, button, down) end
- end
- if frame.template:find('SecureActionButtonTemplate', 1, true) then
-  local onDown = frame.attributes.useOnKeyDown and true or false
-  if onDown ~= down then return end
-  if frame.attributes.type == 'action' then
-   self:Log('CAST action slot %s via %s', Format(frame.attributes.action), frame:HarnessLabel())
-  end
+ frame:Fire('OnClick', button, down)
+end
+
+-- SecureActionButtonTemplate's OnClick (client-side emulation, see header).
+local function SecureActionButtonOnClick(self, _, down)
+ local onDown = self:GetAttribute('useOnKeyDown') and true or false
+ if onDown ~= (down and true or false) then return end
+ if self:GetAttribute('type') == 'action' then
+  self.world:Log('CAST action slot %s via %s', Format(self:GetAttribute('action')), self:HarnessLabel())
  end
 end
 
 -------------------------------------------------------------------------------
--- State driver manager
+-- Macro conditions (SecureCmdOptionParse)
 -------------------------------------------------------------------------------
 
 function World:EvaluateCondition(token)
@@ -632,6 +647,7 @@ function World:EvaluateCondition(token)
  return result
 end
 
+--- Returns the value of the first clause whose conditions hold, or nil.
 function World:EvaluateMacro(macro)
  for clause in (macro .. ';'):gmatch('([^;]*);') do
   local rest = clause:match('^%s*(.-)%s*$')
@@ -653,49 +669,6 @@ function World:EvaluateMacro(macro)
  end
 end
 
-function World:ApplyDriver(driver)
- local value = self:EvaluateMacro(driver.macro)
- if value == 'nil' then value = nil else value = tonumber(value) or value end
- local attribute = driver.kind == 'state' and ('state-' .. driver.name) or driver.name
- if driver.frame.attributes[attribute] ~= value then
-  self.secureDepth = self.secureDepth + 1
-  local ok, err = pcall(driver.frame.SetAttribute, driver.frame, attribute, value)
-  self.secureDepth = self.secureDepth - 1
-  if not ok then error(err, 0) end
- end
-end
-
-function World:RegisterDriver(kind, frame, name, macro)
- if not frame:Allowed('Register' .. kind .. 'Driver') then return end
- self:UnregisterDriver(kind, frame, name, true)
- local driver = {kind = kind, frame = frame, name = name, macro = macro}
- table.insert(self.drivers, driver)
- self:Log('register %s driver %s %s = %q', kind, frame:HarnessLabel(), name, macro)
- self:ApplyDriver(driver)
-end
-
-function World:UnregisterDriver(kind, frame, name, quiet)
- if not quiet and not frame:Allowed('Unregister' .. kind .. 'Driver') then return end
- for i = #self.drivers, 1, -1 do
-  local d = self.drivers[i]
-  if d.kind == kind and d.frame == frame and d.name == name then
-   table.remove(self.drivers, i)
-   if not quiet then self:Log('unregister %s driver %s %s', kind, frame:HarnessLabel(), name) end
-  end
- end
-end
-
-function World:UpdateTime()
- local value = tonumber(self.env.SecureStateDriverManager.attributes.updatetime)
- return value or 0.2
-end
-
-function World:UpdateDrivers()
- local list = {}
- for i, d in ipairs(self.drivers) do list[i] = d end
- for _, d in ipairs(list) do self:ApplyDriver(d) end
-end
-
 -------------------------------------------------------------------------------
 -- Time and simulation helpers
 -------------------------------------------------------------------------------
@@ -704,11 +677,6 @@ local stepMs = 5
 
 function World:Step()
  self.nowMs = self.nowMs + stepMs
- self.driverTimer = self.driverTimer - stepMs
- if self.driverTimer <= 0 then
-  self:Protect(function() self:UpdateDrivers() end)
-  self.driverTimer = math.floor(self:UpdateTime() * 1000 + .5)
- end
  for _, frame in ipairs(self.frames) do
   if frame.scripts.OnUpdate and frame:IsVisible() then frame:Fire('OnUpdate', stepMs / 1000) end
  end
@@ -732,7 +700,6 @@ function World:EnterCombat()
  self.combat = true
  self:FireEvent('PLAYER_REGEN_DISABLED')
  self.lockdown = true
- self:InputChanged()
  self:Log('-- lockdown on')
 end
 
@@ -742,9 +709,8 @@ function World:EnterCombatDriverFirst()
  self.combat = true
  self.lockdown = true
  self:Log('-- lockdown on (drivers update before the event)')
- self:Protect(function() self:UpdateDrivers() end)
+ self.env.SecureStateDriverManager:Fire('OnUpdate', 60)
  self:FireEvent('PLAYER_REGEN_DISABLED')
- self:InputChanged()
 end
 
 function World:LeaveCombat()
@@ -752,13 +718,19 @@ function World:LeaveCombat()
  self.lockdown = false
  self:Log('-- lockdown off')
  self:FireEvent('PLAYER_REGEN_ENABLED')
- self:InputChanged()
 end
 
+-- Macro conditions whose changes come with an event the state driver manager
+-- listens for (assumption: entering/leaving a vehicle, override or possess bar
+-- updates the bonus action bar). Other changes (e.g. death) are only seen on
+-- the manager's next throttled tick.
+local conditionEvents = {vehicleui = 'UPDATE_BONUS_ACTIONBAR', overridebar = 'UPDATE_BONUS_ACTIONBAR', possessbar = 'UPDATE_BONUS_ACTIONBAR'}
+
+--- Changes a macro condition.
 function World:SetCondition(name, value)
  self.conditions[name] = value
  self:Log('condition %s = %s', name, tostring(value))
- self:InputChanged()
+ if conditionEvents[name] then self:FireEvent(conditionEvents[name]) end
 end
 
 function World:SetCVar(name, value)
@@ -768,7 +740,7 @@ end
 
 function World:Slash(text)
  self:Log('slash /extrabars %s', text)
- self:CallInsecure(self.env.SlashCmdList.GAMEPADEXTRABARS, text)
+ self:Dispatch(self.env.SlashCmdList.GAMEPADEXTRABARS, text)
 end
 
 function World:SetPage(page)
@@ -777,11 +749,11 @@ function World:SetPage(page)
 end
 
 function World:OpenEditMode()
- self:CallInsecure(function() self.env.EditModeManagerFrame:Show() end)
+ self:Call(true, function() self.env.EditModeManagerFrame:Show() end)
 end
 
 function World:CloseEditMode()
- self:CallInsecure(function() self.env.EditModeManagerFrame:Hide() end)
+ self:Call(true, function() self.env.EditModeManagerFrame:Hide() end)
 end
 
 --- Simulates a mouse drag of a named frame so its center ends at (x, y).
@@ -822,6 +794,14 @@ end
 -- Snapshot
 -------------------------------------------------------------------------------
 
+function World:FormatAttribute(value)
+ if type(value) == 'userdata' and self.env.IsFrameHandle(value) then
+  local frame = self.env.GetFrameHandleFrame(value)
+  return 'handle of ' .. (frame and frame:HarnessLabel() or '?')
+ end
+ return Format(value)
+end
+
 function World:DumpFrame(frame, indent, out)
  local parts = {frame:HarnessLabel(), frame.kind}
  if frame.template ~= '' then parts[#parts + 1] = '[' .. frame.template .. ']' end
@@ -834,21 +814,17 @@ function World:DumpFrame(frame, indent, out)
  if frame.cooldownValue ~= nil then parts[#parts + 1] = 'cooldown=' .. Format(frame.cooldownValue) end
  out[#out + 1] = indent .. table.concat(parts, ' ')
  for _, name in ipairs(SortedKeys(frame.attributes)) do
-  out[#out + 1] = indent .. '  @' .. name .. ' = ' .. Format(frame.attributes[name])
- end
- for _, name in ipairs(SortedKeys(frame.refs)) do
-  out[#out + 1] = indent .. '  &' .. name .. ' -> ' .. frame.refs[name]:HarnessLabel()
+  out[#out + 1] = indent .. '  @' .. name .. ' = ' .. self:FormatAttribute(frame.attributes[name])
  end
  local scripts = {}
- for name in pairs(frame.scripts) do scripts[#scripts + 1] = name end
+ for name, fn in pairs(frame.scripts) do
+  scripts[#scripts + 1] = name .. (self:IsAddonFunction(fn) and '' or '(client)')
+ end
  for name, list in pairs(frame.hooks) do if #list > 0 then scripts[#scripts + 1] = name .. '(hook)' end end
  table.sort(scripts)
  if #scripts > 0 then out[#out + 1] = indent .. '  scripts: ' .. table.concat(scripts, ' ') end
  local events = SortedKeys(frame.events)
  if #events > 0 then out[#out + 1] = indent .. '  events: ' .. table.concat(events, ' ') end
- for _, list in pairs(frame.wraps) do
-  for _, wrap in ipairs(list) do out[#out + 1] = indent .. '  wrap OnClick by ' .. wrap.header:HarnessLabel() .. ' ' .. Format(wrap.pre) end
- end
  for _, region in ipairs(frame.regions) do
   local r = {region.kind}
   if region.layer then r[#r + 1] = region.layer end
@@ -879,15 +855,17 @@ function World:Snapshot(label)
   local detail = o and (' [override by ' .. o.owner:HarnessLabel() .. (o.priority and ', priority' or '') .. ']') or ' [base]'
   local name = (action or ''):match('^CLICK (.+):')
   local target = name and self.env[name]
-  if type(target) == 'table' and target.attributes and target.attributes.action then
+  if IsFrame(target) and target.attributes.action then
    detail = detail .. ' fires slot ' .. Format(target.attributes.action)
   end
   out[#out + 1] = '  ' .. key .. ' -> ' .. tostring(action) .. detail
  end
  out[#out + 1] = 'drivers:'
  local drivers = {}
- for _, d in ipairs(self.drivers) do
-  drivers[#drivers + 1] = ('  %s %s %s = %q'):format(d.frame:HarnessLabel(), d.kind, d.name, d.macro)
+ for frame, list in pairs(self.drivers) do
+  for attribute, macro in pairs(list) do
+   drivers[#drivers + 1] = ('  %s %s = %q'):format(frame:HarnessLabel(), attribute, macro)
+  end
  end
  table.sort(drivers)
  for _, line in ipairs(drivers) do out[#out + 1] = line end
@@ -916,22 +894,89 @@ function World:Snapshot(label)
 end
 
 -------------------------------------------------------------------------------
--- Construction: globals the addon sees
+-- Construction: globals the addon and Blizzard's code see
 -------------------------------------------------------------------------------
 
 local luaGlobals = {
- 'assert', 'error', 'ipairs', 'next', 'pairs', 'pcall', 'select', 'tonumber', 'tostring',
- 'type', 'unpack', 'xpcall', 'rawget', 'rawset', 'setmetatable', 'getmetatable',
- 'math', 'string', 'table',
+ 'assert', 'error', 'ipairs', 'next', 'pcall', 'select', 'tonumber', 'tostring',
+ 'type', 'unpack', 'xpcall', 'rawget', 'rawset', 'rawequal', 'setmetatable', 'getmetatable',
+ 'newproxy', 'setfenv', 'getfenv', 'loadstring', 'math',
 }
+
+-- WoW's global aliases for math and string functions.
+local function AddAliases(env)
+ for _, name in ipairs({'abs', 'acos', 'asin', 'atan', 'atan2', 'ceil', 'cos', 'deg', 'exp', 'floor',
+  'frexp', 'ldexp', 'log', 'log10', 'max', 'min', 'rad', 'random', 'sin', 'tan'}) do
+  env[name] = math[name]
+ end
+ env.mod = math.fmod
+ env.format, env.gmatch, env.gsub = string.format, string.gmatch, string.gsub
+ env.strbyte, env.strchar, env.strfind, env.strlen = string.byte, string.char, string.find, string.len
+ env.strlower, env.strmatch, env.strrep, env.strrev = string.lower, string.match, string.rep, string.reverse
+ env.strsub, env.strupper = string.sub, string.upper
+ env.strlenutf8 = string.len
+ env.strcmputf8i = function(a, b) a, b = a:lower(), b:lower(); return a < b and -1 or a > b and 1 or 0 end
+ env.strtrim = function(s) return (s:gsub('^%s+', ''):gsub('%s+$', '')) end
+ env.strconcat = function(...) return table.concat({...}) end
+ env.strjoin = function(sep, ...) return table.concat({...}, sep) end
+ env.strsplit = function(sep, s)
+  local parts = {}
+  for part in (s .. sep):gmatch('(.-)' .. sep:gsub('%p', '%%%0')) do parts[#parts + 1] = part end
+  return unpack(parts)
+ end
+end
+
+function World:BuildSecurity()
+ local world, env = self, self.env
+ local function ScrubOne(v)
+  local t = type(v)
+  if t == 'string' or t == 'number' or t == 'boolean' then return v end
+  return nil
+ end
+ env.issecure = function() return world.secure end
+ env.issecretvalue = function() return false end
+ env.forceinsecure = function() world.secure = false end
+ env.scrub = function(...)
+  local values = Pack(...)
+  for i = 1, values.n do values[i] = ScrubOne(values[i]) end
+  return unpack(values, 1, values.n)
+ end
+ env.mapvalues = function(fn, ...)
+  local values = Pack(...)
+  for i = 1, values.n do values[i] = fn(values[i]) end
+  return unpack(values, 1, values.n)
+ end
+ env.geterrorhandler = function() return function(err) world:Log('ERROR %s', tostring(err)) end end
+ env.securecall = function(fn, ...)
+  if type(fn) == 'string' then fn = env[fn] end
+  local saved = world.secure
+  local results = Pack(pcall(fn, ...))
+  world.secure = saved
+  if not results[1] then env.geterrorhandler()(results[2]) return end
+  return unpack(results, 2, results.n)
+ end
+ env.loadstring_untainted = loadstring
+ env.GetGlobalEnvironment = function() return env end
+ env.GetFrameMetatable = function() return FrameMT end
+ env.GetButtonMetatable = function() return FrameMT end
+ env.CopyTable = function(t) return DeepCopy(t) end
+ env.wipe = function(t) for k in next, t do t[k] = nil end return t end
+ env.table.wipe = env.wipe
+ env.C_Widget = {IsFrameWidget = IsFrame}
+ env.SecureCmdOptionParse = function(text) return world:EvaluateMacro(text) end
+ env.SecureButton_GetUnit = function() return nil end
+ env.SecureButton_GetModifiedAttribute = function(frame, name) return frame:GetAttribute(name) end
+ env.UnitExists = function() return false end
+ env.UnitIsVisible = function() return false end
+ for _, name in ipairs({'C_Item', 'C_Spell', 'C_AssistedCombat', 'C_TransmogOutfitInfo', 'C_Container', 'C_EquipmentSet'}) do
+  env[name] = {}
+ end
+end
 
 function World:BuildNative(options)
  local world, env = self, self.env
  local UIParent = self:NativeFrame('Frame', 'UIParent')
  UIParent.width, UIParent.height = options.screenWidth or 1600, options.screenHeight or 900
-
- local manager = self:NativeFrame('Frame', 'SecureStateDriverManager', nil, 'SecureFrameTemplate')
- manager.attributes.updatetime = 0.2
 
  self.bars = {}
  local function Bar(name, base)
@@ -950,7 +995,8 @@ function World:BuildNative(options)
   self.bars[name] = bar
   return bar
  end
- local leftBar, rightBar, stanceBar, mainBar = Bar('leftBar', 0), Bar('rightBar', 8), Bar('stanceBar', 16), Bar('mainBar', 24)
+ local leftBar, rightBar, stanceBar = Bar('leftBar', 0), Bar('rightBar', 8), Bar('stanceBar', 16)
+ local mainBar = Bar('mainBar', 24)
  function stanceBar:IsBarActivelyOverridingActionBar(bar) return world.stanceOverriding and bar == leftBar end
 
  local page = {actionBars = {leftBar = leftBar, rightBar = rightBar, stanceBar = stanceBar}}
@@ -1021,28 +1067,29 @@ function World:BuildAPI()
   GetCVar = function(name) return world.cvars[name] end,
   GetCVarBool = function(name) return world.cvars[name] == '1' end,
  }
- env.C_GamePad = {ButtonBindingToIndex = function(key)
-  if world.hiddenButtons[key] then return nil end
-  return buttonIndex[key]
- end}
+ env.C_GamePad = {
+  ButtonBindingToIndex = function(key)
+   if world.hiddenButtons[key] then return nil end
+   return buttonIndex[key]
+  end,
+  IsEnabled = function() return true end,
+  GetDeviceMappedState = function()
+   if world.options.noGamepadState then return nil end
+   local buttons = {}
+   for name, index in next, buttonIndex do buttons[index + 1] = world.keys[name] == true end
+   for i = 1, buttonCount do if buttons[i] == nil then buttons[i] = false end end
+   return {name = 'Harness Pad', labelStyle = 'Generic', buttonCount = buttonCount, axisCount = 0, stickCount = 0,
+    buttons = buttons, axes = {}, sticks = {}}
+  end,
+ }
  env.SlashCmdList = {}
 
- env.RegisterStateDriver = function(frame, state, macro) world:RegisterDriver('state', frame, state, macro) end
- env.UnregisterStateDriver = function(frame, state) world:UnregisterDriver('state', frame, state) end
- env.RegisterAttributeDriver = function(frame, attribute, macro) world:RegisterDriver('attribute', frame, attribute, macro) end
- env.UnregisterAttributeDriver = function(frame, attribute) world:UnregisterDriver('attribute', frame, attribute) end
- env.SecureHandlerWrapScript = function(frame, script, header, pre)
-  if not frame:Allowed('SecureHandlerWrapScript') then return end
-  frame.wraps[script] = frame.wraps[script] or {}
-  table.insert(frame.wraps[script], {header = header, pre = pre})
- end
-
  env.SetOverrideBindingClick = function(owner, priority, key, buttonName, mouseButton)
-  if world.lockdown and world.secureDepth == 0 then world:Log('BLOCKED SetOverrideBindingClick %s', key) return end
+  if world.lockdown and not world.secure then world:Log('BLOCKED SetOverrideBindingClick %s', key) return end
   world:SetOverride(owner, priority, key, 'CLICK ' .. buttonName .. ':' .. (mouseButton or 'LeftButton'))
  end
  env.ClearOverrideBindings = function(owner)
-  if world.lockdown and world.secureDepth == 0 then world:Log('BLOCKED ClearOverrideBindings') return end
+  if world.lockdown and not world.secure then world:Log('BLOCKED ClearOverrideBindings') return end
   world:ClearOverrides(owner)
  end
  env.GetBindingAction = function(key, checkOverride)
@@ -1085,10 +1132,73 @@ function World:BuildAPI()
  env.IsAnyIconSelectorPopupFrameShown = function() return false end
 end
 
+local function ReadFile(path)
+ local handle = assert(io.open(path, 'r'))
+ local text = handle:read('*a')
+ handle:close()
+ return text
+end
+
+--- Parses the real SecureHandlerTemplates.xml into templates. Inline script
+--- bodies are compiled as Blizzard code; function="Name" scripts are looked
+--- up in the environment when a template is applied.
+function World:LoadTemplates(path)
+ local xml = ReadFile(path)
+ local chunkName = '@' .. blizzardDir .. '/' .. blizzardTemplates
+ for tag, name, attributes, body in xml:gmatch('<(%a+) name="([^"]+)"([^>]*)>(.-)</%1>') do
+  local template = {kind = tag, inherits = attributes:match('inherits="([^"]+)"'), scripts = {}}
+  local w, h = body:match('<Size x="(%d+)" y="(%d+)"/>')
+  if w then template.width, template.height = tonumber(w), tonumber(h) end
+  for script, fn in body:gmatch('<(On%a+) function="([^"]+)"/>') do template.scripts[script] = fn end
+  for script, code in body:gmatch('<(On%a+)>(.-)</%1>') do
+   local factory = assert(loadstring('return function(' .. scriptParams[script] .. ')\n' .. code .. '\nend', chunkName))
+   setfenv(factory, self.env)
+   template.scripts[script] = factory()
+  end
+  self.templates[name] = template
+ end
+end
+
+--- Loads Blizzard's restricted environment into this world, as secure code.
+function World:LoadBlizzard()
+ local dir = self.options.framexmlDir
+ -- RestrictedExecution.lua rewrites the string metatable process-wide; give
+ -- every world a fresh one so worlds do not see each other's changes.
+ debug.setmetatable('', {__index = string})
+ local shared = {}
+ self.creatingNative = true
+ for _, file in ipairs(blizzardFiles) do
+  local chunk = assert(loadstring(ReadFile(dir .. '/' .. file), '@' .. blizzardDir .. '/' .. file))
+  setfenv(chunk, self.env)
+  self:Call(true, chunk, blizzardDir, shared)
+ end
+ self.creatingNative = nil
+ self:LoadTemplates(dir .. '/' .. blizzardTemplates)
+ -- Observe (not change) driver registration so snapshots can list drivers.
+ local env, world = self.env, self
+ local register, unregister = env.RegisterAttributeDriver, env.UnregisterAttributeDriver
+ env.RegisterAttributeDriver = function(frame, attribute, values)
+  if not (world.lockdown and not world.secure) and attribute and values and attribute:sub(1, 1) ~= '_' then
+   world.drivers[frame] = world.drivers[frame] or {}
+   world.drivers[frame][attribute] = values
+   world:Log('register driver %s %s = %q', frame:HarnessLabel(), attribute, values)
+  end
+  return register(frame, attribute, values)
+ end
+ env.UnregisterAttributeDriver = function(frame, attribute)
+  if not (world.lockdown and not world.secure) and world.drivers[frame] then
+   if attribute then world.drivers[frame][attribute] = nil else world.drivers[frame] = nil end
+   world:Log('unregister driver %s %s', frame:HarnessLabel(), tostring(attribute))
+  end
+  return unregister(frame, attribute)
+ end
+end
+
 --- Creates a fresh client. Options:
 ---   addonDir          path to the addon folder (required)
+---   framexmlDir       folder holding the fetched Blizzard files (required)
 ---   db                saved variables to preload (GamepadExtraBarsDB)
----   noGamepadState    GetGamePadState is missing from the restricted environment
+---   noGamepadState    GetDeviceMappedState returns nil (no controller state)
 ---   hiddenButtons     {key = true} that ButtonBindingToIndex cannot resolve
 ---   editModeSparesNativeBar  hypothetical: Edit Mode leaves the native bar's
 ---                     editModeActive false (the real client sets it); only
@@ -1096,8 +1206,13 @@ end
 ---   screenWidth/Height
 function M.New(options)
  local world = setmetatable({
-  options = options, output = {}, failures = 0, nowMs = 0, driverTimer = 0,
-  frames = {}, handles = {}, nextId = 0, secureDepth = 0,
+  options = options, output = {}, failures = 0, nowMs = 0,
+  frames = {}, nextId = 0, secure = false, origins = setmetatable({}, {__mode = 'k'}),
+  templates = {
+   SecureFrameTemplate = {protected = true, scripts = {}},
+   SecureActionButtonTemplate = {protected = true, scripts = {OnClick = SecureActionButtonOnClick}},
+   CooldownFrameTemplate = {scripts = {}},
+  },
   combat = false, lockdown = false, keys = {}, pressed = {},
   conditions = {dead = false, vehicleui = false, overridebar = false, possessbar = false, petbattle = false},
   cvars = {InputDeviceInterfaceStyle = '1', GamePadEmulateAlt = 'NONE', GamePadEmulateCtrl = 'NONE', GamePadEmulateShift = 'NONE', UberTooltips = '1'},
@@ -1109,26 +1224,20 @@ function M.New(options)
 
  local env = {}
  for _, name in ipairs(luaGlobals) do env[name] = _G[name] end
+ -- Private copies: Blizzard's code adds fields to `string` and `table`.
+ env.string, env.table = DeepCopy(string), DeepCopy(table)
  -- Deterministic pairs: the client's iteration order is arbitrary, and LuaJIT's
- -- varies with process state, so the addon sees keys in sorted order. A
+ -- varies with process state, so all code sees keys in sorted order. A
  -- refactor that iterates the same tables therefore produces the same trace.
  env.pairs = SortedPairs
  env._G = env
  world.env = env
 
- world.restricted = {
-  ceil = math.ceil, floor = math.floor, tonumber = tonumber, tostring = tostring, type = type,
-  GetGamePadState = not options.noGamepadState and function()
-   local buttons = {}
-   for name, index in pairs(buttonIndex) do buttons[index + 1] = world.keys[name] == true end
-   for i = 1, buttonCount do if buttons[i] == nil then buttons[i] = false end end
-   return {buttons = buttons}
-  end or nil,
- }
- world.restrictedOptional = {GetGamePadState = true}
-
+ AddAliases(env)
+ world:BuildSecurity()
  world:BuildAPI()
  world:BuildNative(options)
+ world:LoadBlizzard()
 
  -- Page 3 slots of both trigger banks start with something on them.
  for i = 1, 8 do
@@ -1145,22 +1254,18 @@ function World:LoadAddon()
  local dir = self.options.addonDir
  local addon = dir:match('([^/]+)/*$')
  self.addonName = addon
+ self.addonPrefix = '@' .. addon .. '/'
  self.ns = {}
- local toc = assert(io.open(dir .. '/' .. addon .. '.toc', 'r'))
  local files = {}
- for line in toc:lines() do
+ for line in ReadFile(dir .. '/' .. addon .. '.toc'):gmatch('[^\n]+') do
   line = line:match('^%s*(.-)%s*$')
   if line ~= '' and not line:find('^#') then files[#files + 1] = line end
  end
- toc:close()
  for _, file in ipairs(files) do
   if file:find('%.lua$') then
-   local handle = assert(io.open(dir .. '/' .. file, 'r'))
-   local source = handle:read('*a')
-   handle:close()
-   local chunk = assert(loadstring(source, '@' .. addon .. '/' .. file))
+   local chunk = assert(loadstring(ReadFile(dir .. '/' .. file), self.addonPrefix .. file))
    setfenv(chunk, self.env)
-   self:CallInsecure(chunk, addon, self.ns)
+   self:Call(false, chunk, addon, self.ns)
   end
  end
  -- The file list is not logged: a refactor that moves code between files must

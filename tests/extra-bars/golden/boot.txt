@@ -2,22 +2,22 @@
 [    0] event ADDON_LOADED "gamepad-extra-bars"
 [    0] event PLAYER_LOGIN
 [    0] hide GamepadExtraBarsCombatPageLTOwner
-[    0] register state driver GamepadExtraBarsCombatPageLTOwner combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadExtraBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] hide GamepadExtraBarsDisplayLT
 [    0] hide GamepadExtraBarsCombatPageRTOwner
-[    0] register state driver GamepadExtraBarsCombatPageRTOwner combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadExtraBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] hide GamepadExtraBarsDisplayRT
-[    0] register state driver GamepadExtraBarsCombatTap combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
-[    0] register attribute driver GamepadExtraBarsCombatTap tap-clock = "1"
+[    0] register driver GamepadExtraBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadExtraBarsCombatTap tap-clock = "1"
 [    0] event PLAYER_ENTERING_WORLD true false
 == snapshot: after login (t=50 combat=false lockdown=false) ==
 bindings:
 drivers:
-  GamepadExtraBarsCombatPageLTOwner state combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
-  GamepadExtraBarsCombatPageRTOwner state combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
-  GamepadExtraBarsCombatTap attribute tap-clock = "1"
-  GamepadExtraBarsCombatTap state combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
-  manager updatetime = 0.2
+  GamepadExtraBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+  GamepadExtraBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+  GamepadExtraBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+  GamepadExtraBarsCombatTap tap-clock = "1"
+  manager updatetime = nil
 native:
   leftBar focus alpha = 1
   rightBar focus alpha = 1
@@ -35,55 +35,56 @@ saved variables:
 frames:
   GamepadExtraBarsCombatPageLT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
     @_onclick = <snippet 125 bytes #1845d971>
-    &holder -> GamepadExtraBarsCombatPageLTOwner
+    @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
+    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageLTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageLTAction2 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 302
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageLTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageLTAction3 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 303
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageLTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageLTAction4 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 304
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageLTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageLTAction5 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 305
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageLTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageLTAction6 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 306
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageLTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageLTAction7 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 307
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageLTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageLTAction8 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageLTOwner:ALL(0,0)
     @action = 308
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageLTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageLTOwner Frame [SecureHandlerStateTemplate] shown=false visible=false size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
     @_onstate-combat = <snippet 61 bytes #69beb7b1>
     @button1 = "GamepadExtraBarsCombatPageLTAction1"
@@ -94,6 +95,8 @@ frames:
     @button6 = "GamepadExtraBarsCombatPageLTAction6"
     @button7 = "GamepadExtraBarsCombatPageLTAction7"
     @button8 = "GamepadExtraBarsCombatPageLTAction8"
+    @frameref-other = handle of GamepadExtraBarsCombatPageRTOwner
+    @frameref-tap-receiver = handle of GamepadExtraBarsCombatTap1
     @key1 = "PADDLEFT"
     @key2 = "PADDUP"
     @key3 = "PADDRIGHT"
@@ -107,60 +110,59 @@ frames:
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
     @tap-prefix = ""
-    &other -> GamepadExtraBarsCombatPageRTOwner
-    &tap-receiver -> GamepadExtraBarsCombatTap1
-    scripts: OnHide OnShow
+    scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
   GamepadExtraBarsCombatPageRT Button [SecureHandlerClickTemplate] shown=true visible=true size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
     @_onclick = <snippet 125 bytes #1845d971>
-    &holder -> GamepadExtraBarsCombatPageRTOwner
+    @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
+    scripts: OnClick(client) OnLoad(client)
   GamepadExtraBarsCombatPageRTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 309
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageRTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageRTAction2 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 310
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageRTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageRTAction3 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 311
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageRTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageRTAction4 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 312
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageRTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageRTAction5 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 313
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageRTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageRTAction6 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 314
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageRTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageRTAction7 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 315
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageRTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageRTAction8 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadExtraBarsCombatPageRTOwner:ALL(0,0)
     @action = 316
     @actionpage = 1
     @type = "action"
     @useOnKeyDown = true
-    wrap OnClick by GamepadExtraBarsCombatPageRTOwner <snippet 253 bytes #aed1caec>
+    scripts: OnClick(client)
   GamepadExtraBarsCombatPageRTOwner Frame [SecureHandlerStateTemplate] shown=false visible=false size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
     @_onstate-combat = <snippet 61 bytes #69beb7b1>
     @button1 = "GamepadExtraBarsCombatPageRTAction1"
@@ -171,6 +173,8 @@ frames:
     @button6 = "GamepadExtraBarsCombatPageRTAction6"
     @button7 = "GamepadExtraBarsCombatPageRTAction7"
     @button8 = "GamepadExtraBarsCombatPageRTAction8"
+    @frameref-other = handle of GamepadExtraBarsCombatPageLTOwner
+    @frameref-tap-receiver = handle of GamepadExtraBarsCombatTap2
     @key1 = "PADDLEFT"
     @key2 = "PADDUP"
     @key3 = "PADDRIGHT"
@@ -184,13 +188,14 @@ frames:
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
     @tap-prefix = ""
-    &other -> GamepadExtraBarsCombatPageLTOwner
-    &tap-receiver -> GamepadExtraBarsCombatTap2
-    scripts: OnHide OnShow
-  GamepadExtraBarsCombatTap Frame [SecureHandlerAttributeTemplate] shown=true visible=true
+    scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
+  GamepadExtraBarsCombatTap Frame [SecureHandlerAttributeTemplate] shown=true visible=true size=2x2
     @_onattributechanged = <snippet 1165 bytes #9a02ba9a>
     @default-interval = 0.2
     @enabled = true
+    @frameref-receiver1 = handle of GamepadExtraBarsCombatTap1
+    @frameref-receiver2 = handle of GamepadExtraBarsCombatTap2
+    @frameref-state-driver = handle of SecureStateDriverManager
     @lb-index = 5
     @rb-index = 6
     @sample-interval = 0.05
@@ -198,27 +203,27 @@ frames:
     @tap-clock = 1
     @tap-window = 280
     @update-interval = <snippet 841 bytes #c391b1f8>
-    &receiver1 -> GamepadExtraBarsCombatTap1
-    &receiver2 -> GamepadExtraBarsCombatTap2
-    &state-driver -> SecureStateDriverManager
-  GamepadExtraBarsCombatTap1 Frame [SecureHandlerBaseTemplate] shown=true visible=true
+    scripts: OnAttributeChanged(client) OnLoad(client)
+  GamepadExtraBarsCombatTap1 Frame [SecureHandlerBaseTemplate] shown=true visible=true size=2x2
+    @frameref-driver = handle of GamepadExtraBarsCombatTap
+    @frameref-holder = handle of GamepadExtraBarsCombatPageLTOwner
     @opposite-index = 8
     @read-trigger = <snippet 527 bytes #1795790b>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
     @trigger-index = 7
-    &driver -> GamepadExtraBarsCombatTap
-    &holder -> GamepadExtraBarsCombatPageLTOwner
-  GamepadExtraBarsCombatTap2 Frame [SecureHandlerBaseTemplate] shown=true visible=true
+    scripts: OnLoad(client)
+  GamepadExtraBarsCombatTap2 Frame [SecureHandlerBaseTemplate] shown=true visible=true size=2x2
+    @frameref-driver = handle of GamepadExtraBarsCombatTap
+    @frameref-holder = handle of GamepadExtraBarsCombatPageRTOwner
     @opposite-index = 7
     @read-trigger = <snippet 527 bytes #1795790b>
     @release = <snippet 165 bytes #4aefa77d>
     @sample = <snippet 1413 bytes #32346baf>
     @sample-trigger = true
     @trigger-index = 8
-    &driver -> GamepadExtraBarsCombatTap
-    &holder -> GamepadExtraBarsCombatPageRTOwner
+    scripts: OnLoad(client)
   GamepadExtraBarsDisplayLT Frame shown=false visible=false size=220x88 at CENTER>UIParent:BOTTOMLEFT(555,324)
     scripts: OnDragStart OnDragStop
     - Texture BACKGROUND hidden alpha=0.375 atlas=gamepad-actionbar-focus-bg-section size=512x160 at CENTER>parent:CENTER(0,-7)

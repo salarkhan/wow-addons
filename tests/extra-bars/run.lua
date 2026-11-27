@@ -6,7 +6,8 @@
 --   luajit tests/extra-bars/run.lua --addon <dir>   run against another copy of the addon
 --   luajit tests/extra-bars/run.lua --golden <dir>  use another golden directory
 --
--- Golden files live in golden/. On a mismatch the actual output is written to
+-- Blizzard's secure handler code is fetched into framexml/cache/ on first run
+-- (see framexml/fetch.sh). Golden files live in golden/. On a mismatch the actual output is written to
 -- out/<scenario>.txt and a unified diff is printed. Any failed Expect() also
 -- fails the run, independent of the golden files.
 
@@ -19,6 +20,7 @@ local scenarios = require('scenarios')
 local update = false
 local addonDir = here .. '/../../gamepad-extra-bars'
 local goldenDir = here .. '/golden'
+local framexmlDir = here .. '/framexml/cache'
 local only = {}
 local i = 1
 while i <= #arg do
@@ -46,11 +48,17 @@ end
 
 os.execute('mkdir -p "' .. goldenDir .. '" "' .. here .. '/out"')
 
+-- Blizzard's restricted-environment files (downloaded once, checksum-verified).
+if os.execute('sh "' .. here .. '/framexml/fetch.sh"') ~= 0 then
+ print('could not fetch or verify the Blizzard FrameXML files (see framexml/fetch.sh)')
+ os.exit(2)
+end
+
 local ran, failed, expectFailures = 0, 0, 0
 for _, scenario in ipairs(scenarios) do
  if next(only) == nil or only[scenario.name] then
   ran = ran + 1
-  local options = {addonDir = addonDir}
+  local options = {addonDir = addonDir, framexmlDir = framexmlDir}
   for k, v in pairs(scenario.options) do options[k] = v end
   local world = wow.New(options)
   local ok, err = xpcall(function() scenario.run(world) end, debug.traceback)

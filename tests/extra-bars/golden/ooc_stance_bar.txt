@@ -2,19 +2,19 @@
 [    0] event ADDON_LOADED "gamepad-extra-bars"
 [    0] event PLAYER_LOGIN
 [    0] hide GamepadExtraBarsCombatPageLTOwner
-[    0] register state driver GamepadExtraBarsCombatPageLTOwner combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadExtraBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] hide GamepadExtraBarsDisplayLT
 [    0] hide GamepadExtraBarsCombatPageRTOwner
-[    0] register state driver GamepadExtraBarsCombatPageRTOwner combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadExtraBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] hide GamepadExtraBarsDisplayRT
-[    0] register state driver GamepadExtraBarsCombatTap combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
-[    0] register attribute driver GamepadExtraBarsCombatTap tap-clock = "1"
+[    0] register driver GamepadExtraBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadExtraBarsCombatTap tap-clock = "1"
 [    0] event PLAYER_ENTERING_WORLD true false
 [   50] press PADLTRIGGER -> none
 [  110] release PADLTRIGGER
 [  170] press PADLTRIGGER -> none
 [  180] hide GamepadExtraBarsOwner
-[  180] register state driver GamepadExtraBarsOwner combat = "[combat] combat; peaceful"
+[  180] register driver GamepadExtraBarsOwner state-combat = "[combat] combat; peaceful"
 [  180] show GamepadExtraBarsOwner
 [  180] show GamepadExtraBarsDisplayLT
 [  180] bind GamepadExtraBarsOwner PADDLEFT -> CLICK GamepadExtraBarsAction1:LeftButton (priority)
