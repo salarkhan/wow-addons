@@ -61,13 +61,20 @@ function native.UIBlocked()
 end
 
 --- The native action bar's page unit and its current page number, or nothing if the
---- native bar is hidden, in Edit Mode, or its state is secret. The page unit is
---- opaque to callers; pass it back into the functions below.
+--- native bar is hidden, its state is secret, or it is in Edit Mode (unless
+--- `allowEditMode`). The page unit is opaque to callers; pass it back into the
+--- functions below.
+---
+--- Blizzard's Edit Mode puts the native bar into edit mode before any addon hook
+--- runs, so code that only needs to read the bank while our own Edit Mode unlock
+--- is active (the displays) passes allowEditMode. Anything that takes over input
+--- must not.
+---@param allowEditMode boolean|nil
 ---@return table|nil page
 ---@return number|nil current
-function native.Page()
+function native.Page(allowEditMode)
  local main = GamepadMainActionBarFrame
- if not main or not safe(main.editModeActive) or main.editModeActive or not main:IsVisible() then return end
+ if not main or not safe(main.editModeActive) or (main.editModeActive and not allowEditMode) or not main:IsVisible() then return end
  local page = main.PageUnit
  local current = page and page.GetCurrentPage and page:GetCurrentPage()
  if safe(current) and type(current) == 'number' then return page, current end

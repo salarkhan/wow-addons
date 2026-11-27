@@ -1038,7 +1038,7 @@ function World:BuildNative(options)
  local editMode = self:NativeFrame('Frame', 'EditModeManagerFrame', UIParent)
  editMode.shown = false
  editMode:SetScript('OnShow', function()
-  if not world.options.editModeSparesNativeBar then main.editModeActive = true end
+  main.editModeActive = true
  end)
  editMode:SetScript('OnHide', function() main.editModeActive = false end)
 
@@ -1200,9 +1200,6 @@ end
 ---   db                saved variables to preload (GamepadExtraBarsDB)
 ---   noGamepadState    GetDeviceMappedState returns nil (no controller state)
 ---   hiddenButtons     {key = true} that ButtonBindingToIndex cannot resolve
----   editModeSparesNativeBar  hypothetical: Edit Mode leaves the native bar's
----                     editModeActive false (the real client sets it); only
----                     used to reach the flyout drag/save code paths
 ---   screenWidth/Height
 function M.New(options)
  local world = setmetatable({

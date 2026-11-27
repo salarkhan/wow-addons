@@ -51,7 +51,8 @@ local function ResolveVisibility(side, isActive, prepare)
  local always = state.unlocked or isActive or mode == 'always'
  local show = always or (mode == 'afterUse' and side.revealed)
  local page, current
- if (show or prepare) and native.Ready() then page, current = native.Page() end
+ -- While unlocked the native bar is in Blizzard's edit mode; still read its bank.
+ if (show or prepare) and native.Ready() then page, current = native.Page(state.unlocked) end
  show = page and show and (always or ns.IsFlyoutSourcePage(current))
  return page, show and true or false
 end
@@ -254,11 +255,9 @@ end)
 
 -- Edit Mode drives unlock: opening it lets the flyouts be dragged, closing it
 -- locks them. Edit Mode cannot open in combat; if it closes in combat, the
--- PLAYER_REGEN_ENABLED refresh finishes the lock.
---
--- Known issue: Blizzard's Edit Mode also puts the native gamepad bar into edit
--- mode before this hook runs, so native.Page() is nil, the flyouts stay hidden and
--- they cannot actually be dragged. Kept as-is during the refactor.
+-- PLAYER_REGEN_ENABLED refresh finishes the lock. Blizzard's Edit Mode has already
+-- put the native bar into edit mode when this runs; ResolveVisibility reads the
+-- bank anyway while unlocked, and the gesture stays off (Gesture.lua's Context).
 ---@param value boolean|nil  true while Edit Mode is open
 local function SetUnlocked(value)
  value = value and true or false

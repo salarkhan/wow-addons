@@ -10,6 +10,8 @@
 [    0] register driver GamepadExtraBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] register driver GamepadExtraBarsCombatTap tap-clock = "1"
 [    0] event PLAYER_ENTERING_WORLD true false
+[   50] show GamepadExtraBarsDisplayLT
+[   50] show GamepadExtraBarsDisplayRT
 [   50] event PLAYER_REGEN_DISABLED
 [   50] -- lockdown on
 == snapshot: edit mode closed in combat (t=100 combat=true lockdown=true) ==
@@ -229,11 +231,11 @@ frames:
     @sample-trigger = true
     @trigger-index = 8
     scripts: OnLoad(client)
-  GamepadExtraBarsDisplayLT Frame shown=false visible=false mouse size=220x88 at CENTER>UIParent:BOTTOMLEFT(555,324)
+  GamepadExtraBarsDisplayLT Frame shown=true visible=true mouse size=220x88 at CENTER>UIParent:BOTTOMLEFT(555,324)
     scripts: OnDragStart OnDragStop
     - Texture BACKGROUND hidden alpha=0.375 atlas=gamepad-actionbar-focus-bg-section size=512x160 at CENTER>parent:CENTER(0,-7)
     - FontString OVERLAY text="LT Page 3" at CENTER>parent:CENTER(0,-7)
-      <GamepadExtraBarsDisplayLT child 1 Frame> Frame shown=true visible=false size=32x32 at CENTER>GamepadExtraBarsDisplayLT:CENTER(-92,-7)
+      <GamepadExtraBarsDisplayLT child 1 Frame> Frame shown=true visible=true size=32x32 at CENTER>GamepadExtraBarsDisplayLT:CENTER(-92,-7)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-leftBar-slot1 at ALL>parent:ALL(0,0)
@@ -243,10 +245,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayLT child 1 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayLT child 1 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 1 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 1 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayLT child 2 Frame> Frame shown=true visible=false size=32x32 at CENTER>GamepadExtraBarsDisplayLT:CENTER(-58,10)
+      <GamepadExtraBarsDisplayLT child 2 Frame> Frame shown=true visible=true size=32x32 at CENTER>GamepadExtraBarsDisplayLT:CENTER(-58,10)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-leftBar-slot2 at ALL>parent:ALL(0,0)
@@ -256,10 +258,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayLT child 2 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayLT child 2 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 2 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 2 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="Macro" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayLT child 3 Frame> Frame shown=true visible=false size=32x32 at CENTER>GamepadExtraBarsDisplayLT:CENTER(-24,-7)
+      <GamepadExtraBarsDisplayLT child 3 Frame> Frame shown=true visible=true size=32x32 at CENTER>GamepadExtraBarsDisplayLT:CENTER(-24,-7)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-leftBar-slot3 at ALL>parent:ALL(0,0)
@@ -269,10 +271,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text=5 at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayLT child 3 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayLT child 3 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 3 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 3 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayLT child 4 Frame> Frame shown=true visible=false size=32x32 at CENTER>GamepadExtraBarsDisplayLT:CENTER(-58,-24)
+      <GamepadExtraBarsDisplayLT child 4 Frame> Frame shown=true visible=true size=32x32 at CENTER>GamepadExtraBarsDisplayLT:CENTER(-58,-24)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-leftBar-slot4 at ALL>parent:ALL(0,0)
@@ -282,10 +284,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayLT child 4 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayLT child 4 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 4 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 4 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayLT child 5 Frame> Frame shown=true visible=false size=30x30 at CENTER>GamepadExtraBarsDisplayLT:CENTER(25,-7)
+      <GamepadExtraBarsDisplayLT child 5 Frame> Frame shown=true visible=true size=30x30 at CENTER>GamepadExtraBarsDisplayLT:CENTER(25,-7)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-leftBar-slot5 at ALL>parent:ALL(0,0)
@@ -295,10 +297,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayLT child 5 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayLT child 5 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 5 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 5 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayLT child 6 Frame> Frame shown=true visible=false size=30x30 at CENTER>GamepadExtraBarsDisplayLT:CENTER(55,11)
+      <GamepadExtraBarsDisplayLT child 6 Frame> Frame shown=true visible=true size=30x30 at CENTER>GamepadExtraBarsDisplayLT:CENTER(55,11)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-leftBar-slot6 at ALL>parent:ALL(0,0)
@@ -308,10 +310,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayLT child 6 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayLT child 6 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 6 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 6 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayLT child 7 Frame> Frame shown=true visible=false size=30x30 at CENTER>GamepadExtraBarsDisplayLT:CENTER(85,-7)
+      <GamepadExtraBarsDisplayLT child 7 Frame> Frame shown=true visible=true size=30x30 at CENTER>GamepadExtraBarsDisplayLT:CENTER(85,-7)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-leftBar-slot7 at ALL>parent:ALL(0,0)
@@ -321,10 +323,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayLT child 7 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayLT child 7 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 7 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 7 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayLT child 8 Frame> Frame shown=true visible=false size=30x30 at CENTER>GamepadExtraBarsDisplayLT:CENTER(55,-25)
+      <GamepadExtraBarsDisplayLT child 8 Frame> Frame shown=true visible=true size=30x30 at CENTER>GamepadExtraBarsDisplayLT:CENTER(55,-25)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-leftBar-slot8 at ALL>parent:ALL(0,0)
@@ -334,14 +336,14 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayLT child 8 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayLT child 8 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 8 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayLT child 8 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-  GamepadExtraBarsDisplayRT Frame shown=false visible=false mouse size=220x88 at CENTER>UIParent:BOTTOMLEFT(1045,324)
+  GamepadExtraBarsDisplayRT Frame shown=true visible=true mouse size=220x88 at CENTER>UIParent:BOTTOMLEFT(1045,324)
     scripts: OnDragStart OnDragStop
     - Texture BACKGROUND hidden alpha=0.375 atlas=gamepad-actionbar-focus-bg-section size=512x160 at CENTER>parent:CENTER(0,-7)
     - FontString OVERLAY text="RT Page 3" at CENTER>parent:CENTER(0,-7)
-      <GamepadExtraBarsDisplayRT child 1 Frame> Frame shown=true visible=false size=32x32 at CENTER>GamepadExtraBarsDisplayRT:CENTER(-92,-7)
+      <GamepadExtraBarsDisplayRT child 1 Frame> Frame shown=true visible=true size=32x32 at CENTER>GamepadExtraBarsDisplayRT:CENTER(-92,-7)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-rightBar-slot1 at ALL>parent:ALL(0,0)
@@ -351,10 +353,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayRT child 1 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayRT child 1 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 1 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 1 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayRT child 2 Frame> Frame shown=true visible=false size=32x32 at CENTER>GamepadExtraBarsDisplayRT:CENTER(-58,10)
+      <GamepadExtraBarsDisplayRT child 2 Frame> Frame shown=true visible=true size=32x32 at CENTER>GamepadExtraBarsDisplayRT:CENTER(-58,10)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-rightBar-slot2 at ALL>parent:ALL(0,0)
@@ -364,10 +366,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayRT child 2 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayRT child 2 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 2 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 2 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayRT child 3 Frame> Frame shown=true visible=false size=32x32 at CENTER>GamepadExtraBarsDisplayRT:CENTER(-24,-7)
+      <GamepadExtraBarsDisplayRT child 3 Frame> Frame shown=true visible=true size=32x32 at CENTER>GamepadExtraBarsDisplayRT:CENTER(-24,-7)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-rightBar-slot3 at ALL>parent:ALL(0,0)
@@ -377,10 +379,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayRT child 3 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayRT child 3 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 3 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 3 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayRT child 4 Frame> Frame shown=true visible=false size=32x32 at CENTER>GamepadExtraBarsDisplayRT:CENTER(-58,-24)
+      <GamepadExtraBarsDisplayRT child 4 Frame> Frame shown=true visible=true size=32x32 at CENTER>GamepadExtraBarsDisplayRT:CENTER(-58,-24)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-rightBar-slot4 at ALL>parent:ALL(0,0)
@@ -390,10 +392,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayRT child 4 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayRT child 4 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 4 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 4 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayRT child 5 Frame> Frame shown=true visible=false size=30x30 at CENTER>GamepadExtraBarsDisplayRT:CENTER(25,-7)
+      <GamepadExtraBarsDisplayRT child 5 Frame> Frame shown=true visible=true size=30x30 at CENTER>GamepadExtraBarsDisplayRT:CENTER(25,-7)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-rightBar-slot5 at ALL>parent:ALL(0,0)
@@ -403,10 +405,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayRT child 5 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayRT child 5 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 5 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 5 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayRT child 6 Frame> Frame shown=true visible=false size=30x30 at CENTER>GamepadExtraBarsDisplayRT:CENTER(55,11)
+      <GamepadExtraBarsDisplayRT child 6 Frame> Frame shown=true visible=true size=30x30 at CENTER>GamepadExtraBarsDisplayRT:CENTER(55,11)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-rightBar-slot6 at ALL>parent:ALL(0,0)
@@ -416,10 +418,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayRT child 6 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayRT child 6 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 6 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 6 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayRT child 7 Frame> Frame shown=true visible=false size=30x30 at CENTER>GamepadExtraBarsDisplayRT:CENTER(85,-7)
+      <GamepadExtraBarsDisplayRT child 7 Frame> Frame shown=true visible=true size=30x30 at CENTER>GamepadExtraBarsDisplayRT:CENTER(85,-7)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-rightBar-slot7 at ALL>parent:ALL(0,0)
@@ -429,10 +431,10 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayRT child 7 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayRT child 7 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 7 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 7 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
-      <GamepadExtraBarsDisplayRT child 8 Frame> Frame shown=true visible=false size=30x30 at CENTER>GamepadExtraBarsDisplayRT:CENTER(55,-25)
+      <GamepadExtraBarsDisplayRT child 8 Frame> Frame shown=true visible=true size=30x30 at CENTER>GamepadExtraBarsDisplayRT:CENTER(55,-25)
         scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
         - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
         - Texture BACKGROUND hidden atlas=native-rightBar-slot8 at ALL>parent:ALL(0,0)
@@ -442,8 +444,8 @@ frames:
         - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
         - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
         - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
-          <<GamepadExtraBarsDisplayRT child 8 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
-          <<GamepadExtraBarsDisplayRT child 8 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 8 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
+          <<GamepadExtraBarsDisplayRT child 8 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
   <anon top-level Frame 1> Frame shown=true visible=true
     scripts: OnEvent
@@ -452,6 +454,8 @@ frames:
     events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_BINDINGS UPDATE_MACROS
 [  100] -- lockdown off
 [  100] event PLAYER_REGEN_ENABLED
+[  100] hide GamepadExtraBarsDisplayLT
+[  100] hide GamepadExtraBarsDisplayRT
 == snapshot: after combat (t=150 combat=false lockdown=false) ==
 bindings:
 drivers:

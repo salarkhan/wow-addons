@@ -400,38 +400,25 @@ Scenario('visibility_modes', {}, function(w)
  w:Release(RT); w:Advance(40)
 end)
 
--- Real client behaviour: Edit Mode puts the native bar into edit mode before the
--- addon's hook runs, so NativePage() is nil and the flyouts stay hidden and
--- cannot be dragged. This is a known bug (README promises dragging); it is
--- recorded as-is here and must not change during the refactor.
+-- Edit Mode as the real client runs it: Blizzard puts the native bar into edit
+-- mode before the addon's hook runs. Both flyouts must still appear, be
+-- draggable, save their position, and the gesture must stay off.
 Scenario('edit_mode', {}, function(w)
  Boot(w)
  w:OpenEditMode()
  w:Snapshot('edit mode open')
- w:Expect(not w.env.GamepadExtraBarsDisplayLT:IsVisible(), 'known bug: LT flyout is hidden in Edit Mode')
+ w:Expect(w.env.GamepadExtraBarsDisplayLT:IsVisible() and w.env.GamepadExtraBarsDisplayRT:IsVisible(), 'both flyouts are shown in Edit Mode')
  DoubleTap(w, LT)
  w:Expect(w:Resolve(A) == nil, 'gesture is off in edit mode')
  w:Release(LT); w:Advance(40)
  w:DragFrame('GamepadExtraBarsDisplayLT', 400, 500)
+ w:Expect(w.env.GamepadExtraBarsDB.positions.left ~= nil, 'dragging saves the LT position')
  w:CloseEditMode()
- w:Snapshot('edit mode closed')
+ w:Snapshot('edit mode closed after drag')
+ w:Expect(not w.env.GamepadExtraBarsDisplayLT:IsVisible(), 'flyouts hide again after Edit Mode (afterUse, unused)')
  DoubleTap(w, LT)
  w:Expect(w:Resolve(A) == oocA, 'gesture works again after Edit Mode')
  w:Release(LT); w:Advance(40)
-end)
-
--- Hypothetical client where Edit Mode leaves the native bar alone. Not real
--- behaviour; it exists to exercise the drag, save-position and reset paths.
-Scenario('edit_mode_drag_hypothetical', {editModeSparesNativeBar = true}, function(w)
- Boot(w)
- w:OpenEditMode()
- w:Snapshot('edit mode open')
- DoubleTap(w, LT)
- w:Expect(w:Resolve(A) == nil, 'gesture is off in edit mode')
- w:Release(LT); w:Advance(40)
- w:DragFrame('GamepadExtraBarsDisplayLT', 400, 500)
- w:CloseEditMode()
- w:Snapshot('edit mode closed after drag')
  w:Slash('show always')
  w:Snapshot('moved display shown')
  w:Slash('reset')
