@@ -5,6 +5,12 @@
 ## SavedVariables: GamepadExtraBarsDB
 ## OptionalDeps: Blizzard_GamepadActionBars
 
-Core.lua
+Util.lua
+Settings.lua
+Native.lua
+Display.lua
 CombatTap.lua
+Binder.lua
+Gesture.lua
 Flyout.lua
+Slash.lua

@@ -4,7 +4,7 @@ local _, ns = ...
 --
 -- Override bindings cannot change in combat, so a SecureHandler frame per trigger
 -- samples the physical controller state from inside the restricted environment and,
--- on a double tap, asks the flyout holder (Flyout.lua) to bind the dpad/face buttons
+-- on a double tap, asks the side's combat holder (Binder.lua) to bind the dpad/face buttons
 -- to its Page 3 action buttons. Sampling is clocked by a secure attribute driver:
 -- the router resets "tap-clock" to 0 every time the state driver manager sets it
 -- back to 1, which yields a tick at the manager's update interval.
@@ -12,8 +12,9 @@ local _, ns = ...
 -- Two frame roles:
 --   router    one frame. Owns the clock, listens for combat state changes, and
 --             forwards each tick to the receivers.
---   receiver  one per trigger (LT = 1, RT = 2). Holds that trigger's tap state as
---             attributes and runs the sample/release snippets.
+--   receiver  one per side (side.receiver; frame names use side.index, LT = 1,
+--             RT = 2). Holds that trigger's tap state as attributes and runs the
+--             sample/release snippets.
 --
 -- IMPORTANT: the long [[ ... ]] strings below are not normal addon code. They run
 -- in the restricted environment: only a small API is available, state lives in frame
@@ -25,10 +26,9 @@ local _, ns = ...
 -- The module table, exported as ns.combatTap for Flyout.lua.
 local input = {}
 ns.combatTap = input
--- Binding names of the two triggers; keys[1] is LT, keys[2] is RT.
-local keys = {GAMEPAD_TRIGGER_LEFT or 'PADLTRIGGER', GAMEPAD_TRIGGER_RIGHT or 'PADRTRIGGER'}
--- router: the clock frame (created lazily). receivers[1|2]: per-trigger frames.
-local router, receivers = nil, {}
+local sides, sideList = ns.sides, ns.sideList
+-- router: the clock frame (created lazily). Receivers live on side.receiver.
+local router
 -- True while the 'tap-clock' attribute driver is registered.
 local ticking
 -- modifierDrivers[index]: the macro condition currently registered for that trigger's modifier attribute, if any.
@@ -233,15 +233,16 @@ local function CreateRouter()
  RegisterStateDriver(router, 'combat', ns.combatStateMacro)
 end
 
---- Builds the receiver for trigger `index` (1 = LT, 2 = RT) wired to its flyout
---- `holder`, and wraps each of the holder's action buttons with `guard` so a button
---- press cannot fire after the trigger was let go.
-local function CreateReceiver(index, holder)
+--- Builds the receiver for `side` wired to its combat holder, and wraps each of the
+--- holder's action buttons with `guard` so a button press cannot fire after the
+--- trigger was let go.
+local function CreateReceiver(side)
+ local index, holder = side.index, side.holder
  local receiver = CreateFrame('Frame', 'GamepadExtraBarsCombatTap' .. index, UIParent, 'SecureHandlerBaseTemplate')
  receiver:SetFrameRef('driver', router)
  receiver:SetFrameRef('holder', holder)
- receiver:SetAttribute('trigger-index', Index(keys[index]))
- receiver:SetAttribute('opposite-index', Index(keys[3 - index]))
+ receiver:SetAttribute('trigger-index', Index(side.trigger))
+ receiver:SetAttribute('opposite-index', Index(side.other.trigger))
  receiver:SetAttribute('read-trigger', readTrigger)
  receiver:SetAttribute('release', release)
  receiver:SetAttribute('sample', sample)
@@ -250,7 +251,7 @@ local function CreateReceiver(index, holder)
  for _, action in ipairs(holder.actions) do
   SecureHandlerWrapScript(action, 'OnClick', holder, guard)
  end
- receivers[index] = receiver
+ side.receiver = receiver
 end
 
 -- When a trigger is also mapped to an emulated keyboard modifier, key events arrive
@@ -261,9 +262,9 @@ local function TriggerPrefixes()
   local prefix, cvar = entry[1], entry[2]
   local key = C_CVar and C_CVar.GetCVar and C_CVar.GetCVar(cvar)
   if not ns.IsSecret(key) then
-   if key == keys[1] then
+   if key == sides.left.trigger then
     left = left .. prefix
-   elseif key == keys[2] then
+   elseif key == sides.right.trigger then
     right = right .. prefix
    end
   end
@@ -286,59 +287,58 @@ end
 
 --- Whether the combat double-tap setting is on (it defaults to on).
 function input.Enabled()
- return ns.Settings().combatTap ~= false
-end
-
--- Receiver for 'left' or 'right'.
-local function Receiver(side)
- return receivers[side == 'left' and 1 or 2]
+ return ns.settings.CombatTap()
 end
 
 --- True while this side's receiver opened the currently open flyout. Used to show the combat glow.
 function input.Owns(side)
- local receiver = Receiver(side)
+ local receiver = side.receiver
  return receiver and receiver:GetAttribute('flyout') == true
 end
 
 --- Out of combat only: (re)configure everything the secure snippets need.
---- Creates the router and receivers on first use, records whether each trigger's
---- physical state is readable, sets the tap-prefix for emulated modifiers, registers
---- the per-trigger modifier drivers, passes in the tap window, and starts or stops
---- the clock depending on the setting and on whether any trigger is supported.
----@param left table|nil   left flyout holder
----@param right table|nil  right flyout holder
+--- Creates the router and receivers on first use (for each side that has a combat
+--- holder), records whether each trigger's physical state is readable, sets the
+--- tap-prefix for emulated modifiers, registers the per-trigger modifier drivers,
+--- passes in the tap window, and starts or stops the clock depending on the setting
+--- and on whether any trigger is supported.
 ---@param tapWindow number double-tap window in ms
-function input.Prepare(left, right, tapWindow)
+function input.Prepare(tapWindow)
  if InCombatLockdown() then return end
  local enabled = input.Enabled()
  local supported = false
- if enabled and (left or right) then
+ if enabled and (sides.left.holder or sides.right.holder) then
   if not router then CreateRouter() end
-  if left and not receivers[1] then CreateReceiver(1, left) end
-  if right and not receivers[2] then CreateReceiver(2, right) end
+  for _, side in ipairs(sideList) do
+   if side.holder and not side.receiver then CreateReceiver(side) end
+  end
   local prefixes = {TriggerPrefixes()}
-  local holders = {left, right}
-  for index, receiver in pairs(receivers) do
-   local prefix = prefixes[index]
-   local available = receiver:GetAttribute('trigger-index') ~= nil
-   receiver:SetAttribute('sample-trigger', available)
-   supported = supported or available
-   if holders[index] then holders[index]:SetAttribute('tap-prefix', prefix) end
-   local condition = available and prefix ~= '' and ('[mod:' .. prefix:sub(1, -2):lower():gsub('-', '/') .. '] down; up') or nil
-   if modifierDrivers[index] ~= condition then
-    local attribute = 'tap-modifier' .. index
-    if modifierDrivers[index] then UnregisterAttributeDriver(router, attribute) end
-    if condition then RegisterAttributeDriver(router, attribute, condition) end
-    modifierDrivers[index] = condition or nil
+  for _, side in ipairs(sideList) do
+   local receiver, index = side.receiver, side.index
+   if receiver then
+    local prefix = prefixes[index]
+    local available = receiver:GetAttribute('trigger-index') ~= nil
+    receiver:SetAttribute('sample-trigger', available)
+    supported = supported or available
+    if side.holder then side.holder:SetAttribute('tap-prefix', prefix) end
+    local condition = available and prefix ~= '' and ('[mod:' .. prefix:sub(1, -2):lower():gsub('-', '/') .. '] down; up') or nil
+    if modifierDrivers[index] ~= condition then
+     local attribute = 'tap-modifier' .. index
+     if modifierDrivers[index] then UnregisterAttributeDriver(router, attribute) end
+     if condition then RegisterAttributeDriver(router, attribute, condition) end
+     modifierDrivers[index] = condition or nil
+    end
    end
   end
  end
  if not router then return end
  router:SetAttribute('tap-window', tapWindow)
  if not enabled then
-  for index in pairs(modifierDrivers) do
-   UnregisterAttributeDriver(router, 'tap-modifier' .. index)
-   modifierDrivers[index] = nil
+  for index = 1, #sideList do
+   if modifierDrivers[index] then
+    UnregisterAttributeDriver(router, 'tap-modifier' .. index)
+    modifierDrivers[index] = nil
+   end
   end
  end
  router:SetAttribute('enabled', enabled and supported)
@@ -356,8 +356,11 @@ function input.Status()
  ns.Print('Combat double-tap: ' .. (input.Enabled() and 'on' or 'off'))
  local interval = router and router:GetAttribute('active-interval')
  if type(interval) == 'number' then ns.Print(('Combat polling interval: %.0f ms'):format(interval * 1000)) end
- for index, receiver in pairs(receivers) do
-  local support = receiver:GetAttribute('sample-trigger') and 'physical input detected' or 'physical input unavailable'
-  ns.Print(keys[index] .. ': ' .. support .. (receiver:GetAttribute('flyout') and ', flyout open' or ''))
+ for _, side in ipairs(sideList) do
+  local receiver = side.receiver
+  if receiver then
+   local support = receiver:GetAttribute('sample-trigger') and 'physical input detected' or 'physical input unavailable'
+   ns.Print(side.trigger .. ': ' .. support .. (receiver:GetAttribute('flyout') and ', flyout open' or ''))
+  end
  end
 end
