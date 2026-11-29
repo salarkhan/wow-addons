@@ -1,7 +1,7 @@
--- Gamepad Bank Swap: contextual X while banking.
+-- Gamepad Bank Swap: contextual face-left while banking.
 --
--- While the controller cursor sits on a bank item, X withdraws the stack. On a
--- backpack item with the bank open, X deposits the stack into the active bank
+-- While the controller cursor sits on a bank item, face-left withdraws the stack. On a
+-- backpack item with the bank open, face-left deposits the stack into the active bank
 -- type. As a third case, a backpack item with an on-use spell that the native
 -- Use check rejects gets a Use action. There is no bulk "Deposit All Materials".
 --
@@ -17,24 +17,24 @@ local function Secret(value) return issecretvalue and issecretvalue(value) or fa
 local function FiniteNumber(value) return not Secret(value) and type(value) == 'number' and value == value end
 --- Chat print with this addon's prefix.
 local function Print(text) print('|cff88ccffGamepad Bank Swap:|r ' .. tostring(text)) end
--- owner  secure frame that carries the X binding
+-- owner  secure frame that carries the face-left binding
 -- click  hidden secure button the binding clicks; its OnClick does the transfer
--- key   the face-left (X) binding name
+-- key   the face-left binding name
 local owner, click, key
 -- Anchor for the invisible 1x1 secure frames: off-screen so they are never seen or clicked.
 local offscreen = -100
--- When set, we have rewritten the native footer's X label; holds what is needed to undo it.
+-- When set, we have rewritten the native footer's face-left label; holds what is needed to undo it.
 local promptOverride
 -- Seconds between polls, and the time accumulated toward the next one.
 local pollInterval = .05
 local elapsed = 0
--- True while the X binding is currently installed.
+-- True while the face-left binding is currently installed.
 local active = false
--- Windows that already use right-click/X on bag items; the 'Use' action is suppressed while one is open.
+-- Windows that already use right-click/face-left on bag items; the 'Use' action is suppressed while one is open.
 local useBlockingWindows = {'BankFrame', 'GuildBankFrame', 'MerchantFrame', 'MailFrame', 'TradeFrame', 'AuctionFrame', 'AuctionHouseFrame', 'ItemUpgradeFrame', 'ObliterumForgeFrame'}
 
--- Presentation only: swap the native footer's X label, never its binding tables.
---- Puts the native footer's X label back how we found it (text and visibility), but
+-- Presentation only: swap the native footer's face-left label, never its binding tables.
+--- Puts the native footer's face-left label back how we found it (text and visibility), but
 --- only if it still shows our text, so we never clobber someone else's change.
 --- Presentation only: it never touches the native binding tables.
 local function RestorePrompt()
@@ -49,9 +49,9 @@ local function RestorePrompt()
  end
 end
 
---- Changes the label of the footer prompt for `input` (e.g. X) to `label`, on the
+--- Changes the label of the footer prompt for the binding `input` (e.g. face-left) to `label`, on the
 --- footer of `frame`. Only matches a prompt with a single icon, so combinations such
---- as LB+X are left alone. Remembers the original so RestorePrompt can undo it.
+--- as LB+face-left are left alone. Remembers the original so RestorePrompt can undo it.
 ---@param frame table  frame that owns a gamepadFooter (the bank or the bags)
 ---@param input string  binding name to look for, e.g. 'PAD3'
 ---@param label string
@@ -60,7 +60,7 @@ local function ReplacePrompt(frame, input, label)
  local legend = footer and footer.inputLegend
  if not legend or not legend.promptFrames or not legend.ApplyDefaultPromptPositioning then RestorePrompt() return end
  for promptKey, prompt in pairs(legend.promptFrames) do
-  -- A single icon excludes combinations such as LB+X. Read the native cache only.
+  -- A single icon excludes combinations such as LB+face-left. Read the native cache only.
   if type(promptKey) == 'string' and promptKey:find(input, 1, true) and prompt.InputIcons and #prompt.InputIcons == 1 and prompt.ControlDescText and prompt.ControlDescText.FontString and prompt.SetPromptText then
    local saved = promptOverride
    if saved and saved.prompt == prompt and saved.label == label and prompt.ControlDescText.FontString:GetText() == label then
@@ -195,8 +195,8 @@ local function BackpackUse(manager, button)
  return {bag = bag, slot = slot, action = 'use', frame = frame}
 end
 
---- Decides what X should do right now: returns a selection table (see above), or
---- nothing when X should keep its native behaviour. Bails on restricted state,
+--- Decides what face-left should do right now: returns a selection table (see above), or
+--- nothing when face-left should keep its native behaviour. Bails on restricted state,
 --- non-gamepad input, an item or spell on the cursor, spell targeting, or no focused
 --- UI button. Tried in order: withdraw, deposit, use.
 ---@return table|nil selection
@@ -217,14 +217,14 @@ local function Selection()
  return BankSelection(manager, button) or BackpackDeposit(manager, button) or BackpackUse(manager, button)
 end
 
---- OnClick of the hidden button: performs the transfer once per X press. Deposits
+--- OnClick of the hidden button: performs the transfer once per face-left press. Deposits
 --- into the warband (account) bank are skipped for refundable items so the native
 --- confirmation can protect refund eligibility.
 local function Transfer()
  local selection = Selection()
  if not selection then return end
  local bag, slot = selection.bag, selection.slot
- -- Same native transfer/use API, invoked once by the user's X press only.
+ -- Same native transfer/use API, invoked once by the user's face-left press only.
  if selection.action == 'deposit' then
   if Enum and Enum.BankType and selection.bankType == Enum.BankType.Account then
    local location = ItemLocation:CreateFromBagAndSlot(bag, slot)
@@ -237,17 +237,17 @@ local function Transfer()
  end
 end
 
--- Restricted snippet "refresh", run on the owner: clears bindings, then rebinds X to
+-- Restricted snippet "refresh", run on the owner: clears bindings, then rebinds face-left to
 -- the hidden button when enabled and not in combat.
 local refresh = [[
  self:ClearBindings()
- if self:GetAttribute('x-enabled') and self:GetAttribute('state-combat') ~= 'combat' then
-  self:SetBindingClick(true, self:GetAttribute('x-key'), 'GamepadBankSwapAction', 'LeftButton')
+ if self:GetAttribute('face-left-enabled') and self:GetAttribute('state-combat') ~= 'combat' then
+  self:SetBindingClick(true, self:GetAttribute('face-left-key'), 'GamepadBankSwapAction', 'LeftButton')
  end
 ]]
 
---- Builds the secure owner and the hidden click button (once, the first time X
---- would be useful). Returns false if the X binding name cannot be determined.
+--- Builds the secure owner and the hidden click button (once, the first time face-left
+--- would be useful). Returns false if the face-left binding name cannot be determined.
 local function Create()
  key = GAMEPAD_FACE_LEFT or 'PAD3'
  if Secret(key) or type(key) ~= 'string' then return false end
@@ -255,8 +255,8 @@ local function Create()
  owner:SetSize(1, 1)
  owner:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', offscreen, offscreen)
  owner:EnableMouse(false)
- owner:SetAttribute('x-key', key)
- owner:SetAttribute('x-enabled', false)
+ owner:SetAttribute('face-left-key', key)
+ owner:SetAttribute('face-left-enabled', false)
  owner:SetAttribute('refresh', refresh)
  owner:SetAttribute('_onstate-combat', [[if newstate == 'combat' then self:ClearBindings() end]])
  RegisterStateDriver(owner, 'combat', '[combat] combat; peaceful')
@@ -271,7 +271,7 @@ end
 -- Footer text shown for each action.
 local labels = {withdraw = 'Withdraw stack', deposit = 'Deposit stack', use = 'Use'}
 
---- Re-evaluates everything: figure out what X should do, install or remove the
+--- Re-evaluates everything: figure out what face-left should do, install or remove the
 --- binding if that changed (or another addon stole it), and sync the footer label.
 --- Runs on a 50 ms poll and on a few events. Returns early when no bag or bank is
 --- open and there is nothing to restore, so it is nearly free when idle.
@@ -287,7 +287,7 @@ local function Update()
  local binding = enabled and GetBindingAction and GetBindingAction(key, true)
  local lost = enabled and GetBindingAction and (Secret(binding) or binding ~= 'CLICK GamepadBankSwapAction:LeftButton')
  if enabled ~= active or lost then
-  owner:SetAttribute('x-enabled', enabled)
+  owner:SetAttribute('face-left-enabled', enabled)
   owner:Execute("self:RunAttribute('refresh')")
   active = enabled
  end
