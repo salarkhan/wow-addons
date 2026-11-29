@@ -40,7 +40,7 @@ end
 --- Decides whether a side's display should be visible: while Edit Mode is unlocked,
 --- while it is the active flyout, or always in 'always' mode. Outside Edit Mode it
 --- also needs the native bar to be readable; in Edit Mode it is shown regardless,
---- because placing it does not depend on the bank.
+--- because placing it does not depend on the action bar.
 ---
 --- In the native bar's compact mode it shows only while active: it sits on the
 --- native bar's spot, so an idle one would cover the bar, and there is nothing to
@@ -53,7 +53,7 @@ end
 local function ResolveVisibility(side, isActive, prepare)
  local show = isActive or (not native.CompactEnabled() and (state.unlocked or settings.Visibility() == 'always'))
  local page
- -- While unlocked the native bar is in Blizzard's edit mode; still read its bank.
+ -- While unlocked the native bar is in Blizzard's edit mode; still read its action bar.
  if (show or prepare) and native.Ready() then page = native.Page(state.unlocked) end
  show = (page or state.unlocked) and show
  return page, show and true or false
@@ -64,7 +64,7 @@ end
 --- and paints it.
 --- In combat it can only show/hide and restyle; it never touches action contents.
 ---@param side table
----@param force boolean|nil   re-read the bank and repaint even if nothing looks changed
+---@param force boolean|nil   re-read the action bar and repaint even if nothing looks changed
 ---@param prepare boolean|nil build the display even if hidden (so combat holders have one)
 local function RefreshDisplay(side, force, prepare)
  local d = side.display
@@ -120,7 +120,7 @@ binder.onHolderShown = function(side, shown)
 end
 
 --- Out of combat, point the combat holders at the current Page 3 slots and arm the
---- CombatTap sampler. Re-run whenever settings or the bank layout change, because
+--- CombatTap sampler. Re-run whenever settings or the action bar layout change, because
 --- none of this can be edited once combat starts. Holders are only built while
 --- combat double-tap is enabled.
 local function PrepareCombatBindings()
@@ -130,7 +130,7 @@ local function PrepareCombatBindings()
  for _, side in ipairs(sideList) do
   local holder = side.holder
   local _, slots
-  if page and tap then _, slots = native.ReadBank(page, side.bank, #keys, ns.actionPage) end
+  if page and tap then _, slots = native.ReadActionBar(page, side.actionBar, #keys, ns.actionPage) end
   if slots then
    holder = holder or binder.CreateHolder(side)
    RefreshDisplay(side, not side.display, true)
@@ -155,12 +155,12 @@ end
 --- the owner's buttons at the Page 3 slots, shows the display and installs override
 --- bindings.
 local function Open(side, page)
- if not native.BankMatches(page, side.bank) then return end
+ if not native.ActionBarMatches(page, side.actionBar) then return end
  for _, key in ipairs(keys) do
   local down = IsKeyDown(key)
   if not safe(down) or down then return end
  end
- local _, slots = native.ReadBank(page, side.bank, #keys, ns.actionPage)
+ local _, slots = native.ReadActionBar(page, side.actionBar, #keys, ns.actionPage)
  if not slots then return end
  state.active = side
  binder.ShowOwner(side, slots)
@@ -241,7 +241,7 @@ end)
 -- locks them. Edit Mode cannot open in combat; if it closes in combat, the
 -- PLAYER_REGEN_ENABLED refresh finishes the lock. Blizzard's Edit Mode has already
 -- put the native bar into edit mode when this runs; ResolveVisibility reads the
--- bank anyway while unlocked, and the gesture stays off (Gesture.lua's Context).
+-- action bar anyway while unlocked, and the gesture stays off (Gesture.lua's Context).
 ---@param value boolean|nil  true while Edit Mode is open
 local function SetUnlocked(value)
  value = value and true or false

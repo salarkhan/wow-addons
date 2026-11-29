@@ -72,8 +72,8 @@ display.onMoved = nil
 --- fractions of the screen) or a default left/right of center, then clamps it so the
 --- whole frame stays on screen.
 ---
---- In the native bar's compact mode the flyout instead replaces the native bank
---- in place: it takes that bank's spot and scale, offset by contentOffsetY so each
+--- In the native bar's compact mode the flyout instead replaces the native action bar
+--- in place: it takes that action bar's spot and scale, offset by contentOffsetY so each
 --- icon lands on the native button it stands in for (the icon offsets are the
 --- native button anchors, see ns.layout). Saved position and scale do not apply.
 ---@param side table
@@ -82,7 +82,7 @@ display.onMoved = nil
 ---@return number scale
 function display.ResolvePlacement(side)
  if native.CompactEnabled() then
-  local x, y, scale = native.CompactPlacement(side.bank)
+  local x, y, scale = native.CompactPlacement(side.actionBar)
   if x then return x, y - contentOffsetY * scale, scale end
  end
  local scale = settings.Scale()
@@ -257,12 +257,12 @@ local function CreateDisplay(side)
  return d
 end
 
---- Re-reads the native bank for `side` and stores its Page 3 slots on the side's
+--- Re-reads the native action bar for `side` and stores its Page 3 slots on the side's
 --- display, creating the display on first use. Returns the display, or nothing if
---- the bank cannot be read yet.
+--- the action bar cannot be read yet.
 ---
 --- With `allowEmpty` (Edit Mode, where the flyout only needs to be placed) the
---- display is returned even when the bank cannot be read; it keeps whatever slots
+--- display is returned even when the action bar cannot be read; it keeps whatever slots
 --- it last read, or none if it is new.
 ---@param side table
 ---@param page table|nil  native page unit
@@ -270,7 +270,7 @@ end
 ---@return table|nil
 function display.Load(side, page, allowEmpty)
  local bar, slots
- if page then bar, slots = native.ReadBank(page, side.bank, #keys, ns.actionPage) end
+ if page then bar, slots = native.ReadActionBar(page, side.actionBar, #keys, ns.actionPage) end
  if not bar and not allowEmpty then return end
  local d = side.display
  if not d then d = CreateDisplay(side); side.display = d end
@@ -318,7 +318,7 @@ end
 function display.RefreshActions(d, cooldownsOnly)
  if InCombatLockdown() and not cooldownsOnly then return end
  for i, cell in ipairs(d.icons) do
-  -- No slots yet: a display built in Edit Mode before the bank was readable.
+  -- No slots yet: a display built in Edit Mode before the action bar was readable.
   local slot = d.slots and d.slots[i]
   if not cooldownsOnly then
    cell.actionSlot = slot

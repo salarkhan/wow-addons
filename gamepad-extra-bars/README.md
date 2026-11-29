@@ -3,11 +3,11 @@
 Adds one feature: the LT / RT double-tap **Page 3 flyout** for WoW Forever's native Gamepad UI.
 
 Double-tap LT or RT and hold the second press. While held, the dpad and face
-buttons fire that trigger's Page 3 slots instead of its normal bank, and a small
+buttons fire that trigger's Page 3 slots instead of its normal action bar, and a small
 eight-icon flyout shows what they do. Release the trigger and everything goes
 back to normal. Works in combat.
 
-The bank X transfer lives in its own addon, gamepad-bank-swap, in this repo.
+The bank face-left transfer lives in its own addon, gamepad-bank-swap, in this repo.
 
 ## Install
 
@@ -19,7 +19,7 @@ ln -s "$PWD/gamepad-extra-bars" "/Applications/World of Warcraft/_forever_/Inter
 
 ## Putting spells on the flyout
 
-The flyout shows action **page 3** of the LT bank (left flyout) and RT bank
+The flyout shows action **page 3** of the LT action bar (left flyout) and RT action bar
 (right flyout). Out of combat you can drag spells straight onto the flyout icons
 while it is visible (`/extrabars show always` makes that easy), or page the native
 bar to page 3 and set them there.
@@ -54,7 +54,7 @@ expanded layout. Idle flyouts (`show always`) stay at the normal size, like an
 inactive native bar.
 
 With the native bar's Edit Mode setting **Compact** on, the flyout replaces the
-native bank in place: it opens on the bank's spot, at its scale, with each icon
+native action bar in place: it opens on the action bar's spot, at its scale, with each icon
 over the button it stands in for. In compact mode the saved position and
 `/extrabars scale` do not apply, and the flyout only shows while open (not in
 `show always` or in Edit Mode, where it would cover the native bar).

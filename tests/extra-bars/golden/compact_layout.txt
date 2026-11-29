@@ -521,7 +521,7 @@ frames:
   <anon top-level Frame 2> Frame shown=true visible=true
     scripts: OnEvent OnUpdate
     events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
-[  270] ok: compact: open flyout sits on the native bank at its scale
+[  270] ok: compact: open flyout sits on the native action bar at its scale
 [  270] ok: compact: A is bound to the flyout
 [  270] release PADLTRIGGER
 [  285] clear bindings of GamepadExtraBarsOwner (8)
@@ -543,7 +543,7 @@ frames:
 [  790] bind GamepadExtraBarsCombatPageRTOwner PAD1 -> CLICK GamepadExtraBarsCombatPageRTAction8:LeftButton (priority)
 [  790] show GamepadExtraBarsCombatPageRTOwner
 [  790] show GamepadExtraBarsDisplayRT
-[  890] ok: compact: combat flyout sits on the native bank at its scale
+[  890] ok: compact: combat flyout sits on the native action bar at its scale
 [  890] release PADRTRIGGER
 [  900] clear bindings of GamepadExtraBarsCombatPageRTOwner (8)
 [  900] hide GamepadExtraBarsCombatPageRTOwner

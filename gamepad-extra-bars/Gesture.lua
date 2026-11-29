@@ -9,7 +9,7 @@ local _, ns = ...
 --   * this one measures time in seconds from GetTime(); the secure one counts
 --     state driver clock ticks (~50 ms each) and only counts down on clock ticks;
 --   * this one stops on both triggers held, a shoulder button, keyboard focus, a
---     menu (native.UIBlocked) or the wrong native page/bank; the secure one only
+--     menu (native.UIBlocked) or the wrong native page/action bar; the secure one only
 --     knows "opposite trigger or a shoulder button is down", because the
 --     restricted environment cannot see native UI state. Flyout.lua arms the
 --     secure path out of combat to make up for that.
@@ -103,7 +103,7 @@ function gesture.Update(_, dt)
   Reset(); host.Close(); return
  end
  if active then
-  if side ~= active or not native.BankMatches(page, side.bank) then waitForRelease = side ~= nil; Reset(); host.Close() end
+  if side ~= active or not native.ActionBarMatches(page, side.actionBar) then waitForRelease = side ~= nil; Reset(); host.Close() end
   if state.active then native.SetFocusHidden(page) end
   return
  end

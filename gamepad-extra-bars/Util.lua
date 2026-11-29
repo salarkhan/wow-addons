@@ -54,7 +54,7 @@ ns.combatStateMacro = '[@player,dead][vehicleui][overridebar][possessbar][petbat
 -- after the first trigger press the second press still counts as a double tap.
 ns.tapMin, ns.tapMax, ns.tapDefault = 100, 400, 280
 
--- Which action page of each trigger bank the flyout shows and fires. Hard-coded.
+-- Which action page of each trigger action bar the flyout shows and fires. Hard-coded.
 -- The flyout only opens while the native bar is on page 1 or 2 (IsFlyoutSourcePage),
 -- so page 3 is the extra page it reads from. The label "Page 3" is also baked into
 -- the binding names, display label, README and .toc.
@@ -68,7 +68,7 @@ function ns.IsFlyoutSourcePage(page)
 end
 
 -- The eight keys a flyout takes over. Order matters: keys[i] is the i-th button of
--- the native trigger bank (1-4 dpad, 5-8 face) and fires slot i of the flyout.
+-- the native trigger action bar (1-4 dpad, 5-8 face) and fires slot i of the flyout.
 ns.keys = {
  GAMEPAD_DPAD_LEFT or 'PADDLEFT',
  GAMEPAD_DPAD_TOP or 'PADDUP',
@@ -112,7 +112,7 @@ ns.layout = {
 --   name          'left' | 'right' (also the key in the saved positions)
 --   index         1 | 2 (the secure frames' naming scheme)
 --   label         'LT' | 'RT'
---   bank          which native bank the side reads (page.actionBars[bank])
+--   actionBar     which native action bar the side reads (page.actionBars[actionBar])
 --   direction     -1 | +1, places the default position left/right of center
 --   trigger       binding name of the trigger
 --   framePrefix   global name prefix of the side's combat frames (holder is
@@ -122,9 +122,9 @@ ns.layout = {
 --   display   Display.lua's display object
 --   holder    Binder.lua's secure combat holder
 --   receiver  CombatTap.lua's secure sampler frame
-local function Side(name, index, label, bank, direction, trigger)
+local function Side(name, index, label, actionBar, direction, trigger)
  return {
-  name = name, index = index, label = label, bank = bank, direction = direction, trigger = trigger,
+  name = name, index = index, label = label, actionBar = actionBar, direction = direction, trigger = trigger,
   framePrefix = 'GamepadExtraBarsCombatPage' .. label,
  }
 end

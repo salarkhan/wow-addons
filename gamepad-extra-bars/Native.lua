@@ -13,7 +13,7 @@ local _, ns = ...
 -- and lower SecureStateDriverManager's "updatetime" from inside the restricted
 -- environment, which insecure code like this file cannot wrap.
 --
--- Public API (ns.native): Ready, UIBlocked, Page, ReadBank, BankMatches,
+-- Public API (ns.native): Ready, UIBlocked, Page, ReadActionBar, ActionBarMatches,
 -- SlotAtlas, HighlightEnabled, ScalingEnabled, CompactEnabled, CompactPlacement,
 -- IsValidSlot, SetFocusHidden, TriggersDown, HookEditMode.
 
@@ -66,7 +66,7 @@ end
 --- functions below.
 ---
 --- Blizzard's Edit Mode puts the native bar into edit mode before any addon hook
---- runs, so code that only needs to read the bank while our own Edit Mode unlock
+--- runs, so code that only needs to read the action bar while our own Edit Mode unlock
 --- is active (the displays) passes allowEditMode. Anything that takes over input
 --- must not.
 ---@param allowEditMode boolean|nil
@@ -80,18 +80,18 @@ function native.Page(allowEditMode)
  if safe(current) and type(current) == 'number' then return page, current end
 end
 
---- Reads a native trigger bank and works out, for each of its first `count`
+--- Reads a native trigger action bar and works out, for each of its first `count`
 --- buttons, which absolute action slot the `actionPage` version lives in. Returns
 --- nothing if any piece of the native API is missing or secret, so callers just bail.
 ---@param page table        native page unit (from native.Page)
----@param bank string       'leftBar' | 'rightBar'
+---@param actionBar string  'leftBar' | 'rightBar'
 ---@param count number      number of buttons to read
 ---@param actionPage number which action page to resolve the slots on
 ---@return table|nil bar    the native bar
 ---@return table|nil slots  slots[1..count], absolute action slot numbers
-function native.ReadBank(page, bank, count, actionPage)
+function native.ReadActionBar(page, actionBar, count, actionPage)
  local lookup = GamepadActionBarBindingUtil and GamepadActionBarBindingUtil.GetGamepadStorageSlotIndexFromPageAndPageUnitSlotID
- local bar = page.actionBars and page.actionBars[bank]
+ local bar = page.actionBars and page.actionBars[actionBar]
  if not lookup or not bar or not bar.GetActionButtonByIndex then return end
  local slots = {}
  for i = 1, count do
@@ -105,17 +105,17 @@ function native.ReadBank(page, bank, count, actionPage)
  return bar, slots
 end
 
---- True if the bar the native UI currently shows is the standard bank `bank` (or a
+--- True if the bar the native UI currently shows is the standard action bar `actionBar` (or a
 --- stance bar overriding it). Stops the flyout opening over, say, a vehicle bar.
 ---@param page table   native page unit
----@param bank string  'leftBar' | 'rightBar'
+---@param actionBar string  'leftBar' | 'rightBar'
 ---@return boolean
-function native.BankMatches(page, bank)
+function native.ActionBarMatches(page, actionBar)
  local active = page.activeBar
  if not safe(active) or not active or not page.actionBars then return false end
- local standard = page.actionBars[bank]
+ local standard = page.actionBars[actionBar]
  if active == standard then return true end
- -- A stance/form bar can replace the native trigger bank on the current page.
+ -- A stance/form bar can replace the native trigger action bar on the current page.
  if standard and active == page.actionBars.stanceBar and active.IsBarActivelyOverridingActionBar then
   local overriding = active:IsBarActivelyOverridingActionBar(standard)
   return safe(overriding) and overriding
@@ -125,7 +125,7 @@ end
 
 --- The empty-slot atlas the native bar uses for button `index`, so the flyout
 --- matches the player's theme. Nil if unavailable or secret.
----@param bar table  native bar (from native.ReadBank)
+---@param bar table  native bar (from native.ReadActionBar)
 ---@param index number
 ---@return string|nil
 function native.SlotAtlas(bar, index)
@@ -150,7 +150,7 @@ function native.ScalingEnabled()
  return not safe(setting) or setting ~= false
 end
 
---- The native bar's "Compact" Edit Mode setting (useCompactLayout): all four banks
+--- The native bar's "Compact" Edit Mode setting (useCompactLayout): all four action bars
 --- share one spot and only the active one shows. Unknown counts as off.
 ---@return boolean
 function native.CompactEnabled()
@@ -158,19 +158,19 @@ function native.CompactEnabled()
  return safe(setting) and setting == true
 end
 
---- Where the native bank `bank` is drawn in compact mode, in UIParent units: the
---- center of the page unit's BottomCenteredAnchor (compact mode anchors every bank
---- there, each centered on it; PageUnit.lua RefreshCompactLayout) and the bank's
+--- Where the native action bar `actionBar` is drawn in compact mode, in UIParent units: the
+--- center of the page unit's BottomCenteredAnchor (compact mode anchors every action bar
+--- there, each centered on it; PageUnit.lua RefreshCompactLayout) and the action bar's
 --- scale relative to UIParent. Nothing if unavailable or secret.
----@param bank string  'leftBar' | 'rightBar'
+---@param actionBar string  'leftBar' | 'rightBar'
 ---@return number|nil x
 ---@return number|nil y
 ---@return number|nil scale
-function native.CompactPlacement(bank)
+function native.CompactPlacement(actionBar)
  local main = GamepadMainActionBarFrame
  local page = main and main.PageUnit
  local anchor = page and page.BottomCenteredAnchor
- local bar = page and page.actionBars and page.actionBars[bank]
+ local bar = page and page.actionBars and page.actionBars[actionBar]
  if not anchor or not bar then return end
  local x, y = anchor:GetCenter()
  local anchorScale, barScale = anchor:GetEffectiveScale(), bar:GetEffectiveScale()

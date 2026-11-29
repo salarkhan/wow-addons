@@ -1008,7 +1008,7 @@ function World:BuildNative(options)
  function stanceBar:IsBarActivelyOverridingActionBar(bar) return world.stanceOverriding and bar == leftBar end
 
  local page = {actionBars = {leftBar = leftBar, rightBar = rightBar, stanceBar = stanceBar}}
- -- Compact mode stacks every bank on this anchor (PageUnit.lua RefreshCompactLayout).
+ -- Compact mode stacks every action bar on this anchor (PageUnit.lua RefreshCompactLayout).
  page.BottomCenteredAnchor = self:NativeFrame('Frame', nil, UIParent)
  page.BottomCenteredAnchor:SetPoint('CENTER', UIParent, 'BOTTOMLEFT', 800, 120)
  function page:GetCurrentPage() return world.page end
@@ -1220,7 +1220,7 @@ end
 ---   showHighlight     native bar "Show Highlight" setting (default true)
 ---   shouldExpand      native bar "Enable Action Bar Scaling" setting (default true)
 ---   compact           native bar "Compact" setting (default false)
----   nativeBarScale    scale of the native banks relative to UIParent (default 1)
+---   nativeBarScale    scale of the native action bars relative to UIParent (default 1)
 ---   screenWidth/Height
 function M.New(options)
  local world = setmetatable({
@@ -1258,7 +1258,7 @@ function M.New(options)
  world:BuildNative(options)
  world:LoadBlizzard()
 
- -- Page 3 slots of both trigger banks start with something on them.
+ -- Page 3 slots of both trigger action bars start with something on them.
  for i = 1, 8 do
   world.actions[300 + i] = {texture = 'icon-left-' .. i}
   world.actions[308 + i] = {texture = 'icon-right-' .. i}

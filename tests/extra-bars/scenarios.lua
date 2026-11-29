@@ -397,14 +397,14 @@ Scenario('edit_mode', {}, function(w)
  w:Snapshot('after reset')
 end)
 
--- Held mode, and the bank cannot be read when Edit Mode opens: the flyouts are
+-- Held mode, and the action bar cannot be read when Edit Mode opens: the flyouts are
 -- still built and shown so they can be placed.
-Scenario('edit_mode_bank_unreadable', {}, function(w)
+Scenario('edit_mode_action_bar_unreadable', {}, function(w)
  Boot(w)
  w.env.GamepadMainActionBarFrame.shown = false
  w:OpenEditMode()
  w:Snapshot('edit mode open, native bar hidden')
- w:Expect(w.env.GamepadExtraBarsDisplayLT:IsVisible() and w.env.GamepadExtraBarsDisplayRT:IsVisible(), 'both flyouts are shown in Edit Mode without the bank')
+ w:Expect(w.env.GamepadExtraBarsDisplayLT:IsVisible() and w.env.GamepadExtraBarsDisplayRT:IsVisible(), 'both flyouts are shown in Edit Mode without the action bar')
  w:CloseEditMode()
  w:Expect(not w.env.GamepadExtraBarsDisplayLT:IsVisible(), 'flyouts hide again after Edit Mode (held)')
 end)
@@ -427,12 +427,12 @@ Scenario('action_bar_scaling', {}, function(w)
  w:Release(LT); w:Advance(40)
 end)
 
--- Compact mode: the flyout replaces the native bank in place. It sits on the
--- bank's spot (BottomCenteredAnchor at 800,120 in the mock, native scale 1.25),
+-- Compact mode: the flyout replaces the native action bar in place. It sits on the
+-- action bar's spot (BottomCenteredAnchor at 800,120 in the mock, native scale 1.25),
 -- with its center raised by contentOffsetY (7) so the icons land on the native
 -- buttons. Idle flyouts stay hidden, even in 'always' mode and in Edit Mode.
 Scenario('compact_layout', {compact = true, nativeBarScale = 1.25}, function(w)
- local function OnNativeBank(frame)
+ local function OnNativeActionBar(frame)
   local x, y = frame:GetCenter()
   local scale = frame:GetScale()
   return scale == 1.25 and math.abs(x * scale - 800) < .01 and math.abs(y * scale - (120 + 7 * 1.25)) < .01
@@ -447,18 +447,18 @@ Scenario('compact_layout', {compact = true, nativeBarScale = 1.25}, function(w)
  w:Advance(40)
  DoubleTap(w, LT)
  w:Snapshot('compact, LT open')
- w:Expect(w.env.GamepadExtraBarsDisplayLT:IsVisible() and OnNativeBank(w.env.GamepadExtraBarsDisplayLT), 'compact: open flyout sits on the native bank at its scale')
+ w:Expect(w.env.GamepadExtraBarsDisplayLT:IsVisible() and OnNativeActionBar(w.env.GamepadExtraBarsDisplayLT), 'compact: open flyout sits on the native action bar at its scale')
  w:Expect(w:Resolve(A) == oocA, 'compact: A is bound to the flyout')
  w:Release(LT); w:Advance(40)
  w:Expect(not w.env.GamepadExtraBarsDisplayLT:IsVisible(), 'compact: hidden again after release')
  w:EnterCombat(); w:Advance(300)
  CombatDoubleTap(w, RT)
- w:Expect(w.env.GamepadExtraBarsDisplayRT:IsVisible() and OnNativeBank(w.env.GamepadExtraBarsDisplayRT), 'compact: combat flyout sits on the native bank at its scale')
+ w:Expect(w.env.GamepadExtraBarsDisplayRT:IsVisible() and OnNativeActionBar(w.env.GamepadExtraBarsDisplayRT), 'compact: combat flyout sits on the native action bar at its scale')
  w:Release(RT); w:Advance(120)
  w:LeaveCombat(); w:Advance(100)
  w.env.GamepadMainActionBarFrame.useCompactLayout = false
  DoubleTap(w, LT)
- w:Expect(w.env.GamepadExtraBarsDisplayLT:GetScale() == 1 and not OnNativeBank(w.env.GamepadExtraBarsDisplayLT), 'compact off: back to its own position and scale')
+ w:Expect(w.env.GamepadExtraBarsDisplayLT:GetScale() == 1 and not OnNativeActionBar(w.env.GamepadExtraBarsDisplayLT), 'compact off: back to its own position and scale')
  w:Release(LT); w:Advance(40)
  w:Expect(w.env.GamepadExtraBarsDisplayLT:IsVisible(), 'compact off: always mode shows the idle flyout again')
 end)

@@ -42,8 +42,8 @@ inferred from.
 
 | Action | Default key | Does | Source |
 |---|---|---|---|
-| `GAMEPADLEFTMOD` | `PADLTRIGGER` | trigger bank switch | names; `HoldBindings.lua` reads it via `IsBindingDown` |
-| `GAMEPADRIGHTMOD` | `PADRTRIGGER` | trigger bank switch | same |
+| `GAMEPADLEFTMOD` | `PADLTRIGGER` | trigger action bar switch | names; `HoldBindings.lua` reads it via `IsBindingDown` |
+| `GAMEPADRIGHTMOD` | `PADRTRIGGER` | trigger action bar switch | same |
 | `GAMEPADLEFTTARGETMODIFIER` | `PADLSHOULDER` | friendly targeting (hostile if swapped) | input legend, `GamepadPersistentInputLegend.lua:329` |
 | `GAMEPADRIGHTTARGETMODIFIER` | `PADRSHOULDER` | hostile targeting (friendly if swapped) | input legend, `:330` |
 | `TOGGLEPINGSYSTEM` | `PADRSTICK` | ping, hold for the ping wheel | input legend, `:331` |
@@ -83,9 +83,9 @@ as the third argument, as the settings panel does
 ## Triggers (LT / RT)
 
 - Bound to `GAMEPADLEFTMOD` / `GAMEPADRIGHTMOD` (`Blizzard_Gamepad/Bindings.xml`).
-- They switch which bank is active: LT selects `leftBar`, RT selects `rightBar`,
+- They switch which action bar is active: LT selects `leftBar`, RT selects `rightBar`,
   both select `bottomBar`, and neither selects `topBar`. An override bar (stance,
-  form, targeting) can replace the selected bank (`PageUnit.lua`,
+  form, targeting) can replace the selected action bar (`PageUnit.lua`,
   `ActionBarModKeyDownStateCheck`).
 - `GamepadMode.IsLeftModifierDown()` only reports true while no menu's bindings
   are active (`IsOnlyCoreBindingSetActive`) (`Blizzard_Gamepad/Utility/Bindings/HoldBindings.lua`).
