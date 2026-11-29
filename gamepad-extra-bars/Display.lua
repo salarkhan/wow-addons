@@ -8,7 +8,7 @@ local _, ns = ...
 --   frame, icons[1..8]     the frame and its icon cells
 --   bar, slots             native bar and the Page 3 slot numbers behind each icon
 --   x, y, scale            last placement applied (PlaceDisplay skips no-op moves)
---   mouseEnabled, combatGlow  cached styling state (UpdateFocus)
+--   mouseEnabled, combatGlow, expanded  cached styling state (UpdateFocus)
 --
 -- Public API (ns.display): ResolvePlacement, Load, Place, Paint, RefreshActions,
 -- UpdateFocus, Hide, RestyleInCombat, and the hook slot onMoved(side).
@@ -18,12 +18,51 @@ ns.display = display
 local safe, native, settings, state = ns.Safe, ns.native, ns.settings, ns.state
 local layout, keys = ns.layout, ns.keys
 local width, height, contentOffsetY = layout.width, layout.height, layout.contentOffsetY
+local expandedWidth, expandedHeight = layout.expandedWidth, layout.expandedHeight
 
 -- Native atlas art used to paint the icons: dpad slots are square, face buttons circular.
 local art = {
- square = {prefix = 'gamepad-actionbar-squareslot-', mask = 'SquareMask', size = 32, border = 'UI-HUD-ActionBar-IconFrame-Border', glow = 'gamepad-actionbar-fx-squareglw', swipe = 'Interface\\Buttons\\WHITE8X8'},
- circle = {prefix = 'gamepad-actionbar-circleslot-', mask = 'CircleMask', size = 30, border = 'gamepad-actionbar-circleslot-iconframe-border', glow = 'gamepad-actionbar-fx-circglw', swipe = 'Interface\\CharacterFrame\\TempPortraitAlphaMask'},
+ square = {prefix = 'gamepad-actionbar-squareslot-', mask = 'SquareMask', size = 32, expandedSize = 40, border = 'UI-HUD-ActionBar-IconFrame-Border', glow = 'gamepad-actionbar-fx-squareglw', swipe = 'Interface\\Buttons\\WHITE8X8'},
+ circle = {prefix = 'gamepad-actionbar-circleslot-', mask = 'CircleMask', size = 30, expandedSize = 38, border = 'gamepad-actionbar-circleslot-iconframe-border', glow = 'gamepad-actionbar-fx-circglw', swipe = 'Interface\\CharacterFrame\\TempPortraitAlphaMask'},
 }
+
+-- Edit Mode's blue selection box. Blizzard keeps this layout local
+-- (EditModeSystemSelectionLayout in Blizzard_EditMode/Shared/
+-- EditModeSystemTemplates.lua), so it is copied here. Only the look is borrowed:
+-- EditModeSystemSelectionTemplate itself calls into EditModeManagerFrame and
+-- expects a registered Edit Mode system as its parent.
+local selectionLayout = {
+ TopRightCorner = {atlas = '%s-NineSlice-Corner', mirrorLayout = true, x = 8, y = 8},
+ TopLeftCorner = {atlas = '%s-NineSlice-Corner', mirrorLayout = true, x = -8, y = 8},
+ BottomLeftCorner = {atlas = '%s-NineSlice-Corner', mirrorLayout = true, x = -8, y = -8},
+ BottomRightCorner = {atlas = '%s-NineSlice-Corner', mirrorLayout = true, x = 8, y = -8},
+ TopEdge = {atlas = '_%s-NineSlice-EdgeTop'},
+ BottomEdge = {atlas = '_%s-NineSlice-EdgeBottom'},
+ LeftEdge = {atlas = '!%s-NineSlice-EdgeLeft'},
+ RightEdge = {atlas = '!%s-NineSlice-EdgeRight'},
+ Center = {atlas = '%s-NineSlice-Center', x = -8, y = 8, x1 = 8, y1 = -8},
+}
+local selectionKit = 'editmode-actionbar-highlight'
+
+--- Builds the Edit Mode selection box over a display: the resting highlight, plus
+--- Blizzard's brighter additive copy shown while the mouse is over the flyout.
+--- Mouse input stays with the display frame, which does the dragging.
+local function CreateSelection(frame)
+ local selection = CreateFrame('Frame', nil, frame, 'NineSliceCodeTemplate')
+ selection:SetAllPoints()
+ selection:Hide()
+ NineSliceUtil.ApplyLayout(selection, selectionLayout, selectionKit)
+ local hover = CreateFrame('Frame', nil, selection, 'NineSliceCodeTemplate')
+ hover:SetAllPoints()
+ hover:SetAlpha(.4)
+ hover:Hide()
+ NineSliceUtil.ApplyLayout(hover, selectionLayout, selectionKit)
+ hover:SetBlendMode('ADD')
+ selection.MouseOverHighlight = hover
+ frame:SetScript('OnEnter', function() if state.unlocked then hover:Show() end end)
+ frame:SetScript('OnLeave', function() hover:Hide() end)
+ return selection
+end
 
 -- Hook slot, filled in by Flyout.lua: called after a flyout was dragged and its
 -- position saved, so the orchestrator can re-place it.
@@ -32,18 +71,28 @@ display.onMoved = nil
 --- Where and how big to draw a side's flyout. Uses the saved position (stored as
 --- fractions of the screen) or a default left/right of center, then clamps it so the
 --- whole frame stays on screen.
+---
+--- In the native bar's compact mode the flyout instead replaces the native bank
+--- in place: it takes that bank's spot and scale, offset by contentOffsetY so each
+--- icon lands on the native button it stands in for (the icon offsets are the
+--- native button anchors, see ns.layout). Saved position and scale do not apply.
 ---@param side table
 ---@return number x  center x in UIParent pixels
 ---@return number y  center y in UIParent pixels
 ---@return number scale
 function display.ResolvePlacement(side)
+ if native.CompactEnabled() then
+  local x, y, scale = native.CompactPlacement(side.bank)
+  if x then return x, y - contentOffsetY * scale, scale end
+ end
  local scale = settings.Scale()
  local w, h = UIParent:GetWidth(), UIParent:GetHeight()
  local x, y = settings.Position(side.name)
  if x then x, y = x * w, y * h end
  x = x or w / 2 + side.direction * math.min(w * .24, 245)
  y = y or h * .36
- local halfWidth, halfHeight = math.min(w, width * scale) / 2, math.min(h, height * scale) / 2
+ -- Clamp with the expanded size so an open, scaled-up flyout stays on screen too.
+ local halfWidth, halfHeight = math.min(w, expandedWidth * scale) / 2, math.min(h, expandedHeight * scale) / 2
  return math.max(halfWidth, math.min(w - halfWidth, x)), math.max(halfHeight, math.min(h - halfHeight, y)), scale
 end
 
@@ -115,6 +164,25 @@ local function SavePosition(side, d)
  d.x, d.y = nil, nil
 end
 
+--- Sizes the display and lays out its icons collapsed or expanded, matching the
+--- native bar (see ns.layout). The center stays put, so a saved position is the
+--- center of both. Plain frames only, so this is allowed in combat.
+---@param d table
+---@param expanded boolean
+local function ApplyScaling(d, expanded)
+ if d.expanded == expanded then return end
+ d.expanded = expanded
+ local frame = d.frame
+ frame:SetSize(expanded and expandedWidth or width, expanded and expandedHeight or height)
+ for i, cell in ipairs(d.icons) do
+  local icon, style = layout.icons[i], art[i <= 4 and 'square' or 'circle']
+  local size = expanded and style.expandedSize or style.size
+  cell:SetSize(size, size)
+  cell:ClearAllPoints()
+  cell:SetPoint('CENTER', frame, 'CENTER', expanded and icon.ex or icon.x, (expanded and icon.ey or icon.y) + contentOffsetY)
+ end
+end
+
 --- Builds the visual frame for a side: background, an "LT/RT Page 3" label (only
 --- shown in Edit Mode) and eight icon cells. Each cell stacks, back to front: shadow,
 --- empty-slot art, icon (masked), border, glow, cooldown, stack count and name text.
@@ -123,7 +191,6 @@ end
 local function CreateDisplay(side)
  local frame = CreateFrame('Frame', 'GamepadExtraBarsDisplay' .. side.label, UIParent)
  frame:Hide()
- frame:SetSize(width, height)
  frame:EnableMouse(false)
  frame:SetMovable(true)
  frame:SetClampedToScreen(true)
@@ -134,7 +201,9 @@ local function CreateDisplay(side)
  frame.BackgroundFocus:SetPoint('CENTER', 0, contentOffsetY)
  frame.BackgroundFocus:SetAlpha(.375)
  frame.BackgroundFocus:Hide()
- frame.Label = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
+ frame.Selection = CreateSelection(frame)
+ -- On the selection box so it draws above it, the way Edit Mode labels its systems.
+ frame.Label = frame.Selection:CreateFontString(nil, 'OVERLAY', 'GameFontNormalLarge')
  frame.Label:SetPoint('CENTER', 0, contentOffsetY)
  frame.Label:SetText(side.label .. ' Page 3')
  frame.Label:Hide()
@@ -145,9 +214,8 @@ local function CreateDisplay(side)
   SavePosition(side, d)
   display.onMoved(side)
  end)
- for i, icon in ipairs(layout.icons) do
+ for i = 1, #layout.icons do
   local cell = CreateFrame('Frame', nil, frame)
-  cell:SetPoint('CENTER', frame, 'CENTER', icon.x, icon.y + contentOffsetY)
   EnableDrag(cell, d, i)
   cell:SetScript('OnEnter', ShowActionTooltip)
   cell:SetScript('OnLeave', HideActionTooltip)
@@ -183,21 +251,30 @@ local function CreateDisplay(side)
   cell.Name:SetMaxLines(1)
   d.icons[i] = cell
  end
+ ApplyScaling(d, false)
+ -- Above the icon cells and their cooldown/text layers, like Blizzard's box over a bar.
+ frame.Selection:SetFrameLevel(frame:GetFrameLevel() + 10)
  return d
 end
 
 --- Re-reads the native bank for `side` and stores its Page 3 slots on the side's
 --- display, creating the display on first use. Returns the display, or nothing if
 --- the bank cannot be read yet.
+---
+--- With `allowEmpty` (Edit Mode, where the flyout only needs to be placed) the
+--- display is returned even when the bank cannot be read; it keeps whatever slots
+--- it last read, or none if it is new.
 ---@param side table
----@param page table  native page unit
+---@param page table|nil  native page unit
+---@param allowEmpty boolean|nil
 ---@return table|nil
-function display.Load(side, page)
- local bar, slots = native.ReadBank(page, side.bank, #keys, ns.actionPage)
- if not bar then return end
+function display.Load(side, page, allowEmpty)
+ local bar, slots
+ if page then bar, slots = native.ReadBank(page, side.bank, #keys, ns.actionPage) end
+ if not bar and not allowEmpty then return end
  local d = side.display
  if not d then d = CreateDisplay(side); side.display = d end
- d.bar, d.slots = bar, slots
+ if bar then d.bar, d.slots = bar, slots end
  return d
 end
 
@@ -223,7 +300,6 @@ function display.Paint(d)
   local style = art[i <= 4 and 'square' or 'circle']
   if not cell.painted then
    cell.painted = true
-   cell:SetSize(style.size, style.size)
    cell.shadow:SetAtlas(style.prefix .. 'dropshadow')
    cell.mask:SetAtlas(style.mask)
    cell.icon:AddMaskTexture(cell.mask)
@@ -232,7 +308,7 @@ function display.Paint(d)
    cell.border:SetAtlas(style.border)
    cell.cooldown:SetSwipeTexture(style.swipe)
   end
-  cell.SlotArt:SetAtlas(native.SlotAtlas(d.bar, i) or (style.prefix .. layout.icons[i].atlas .. '-normal'))
+  cell.SlotArt:SetAtlas(d.bar and native.SlotAtlas(d.bar, i) or (style.prefix .. layout.icons[i].atlas .. '-normal'))
  end
 end
 
@@ -242,16 +318,17 @@ end
 function display.RefreshActions(d, cooldownsOnly)
  if InCombatLockdown() and not cooldownsOnly then return end
  for i, cell in ipairs(d.icons) do
-  local slot = d.slots[i]
+  -- No slots yet: a display built in Edit Mode before the bank was readable.
+  local slot = d.slots and d.slots[i]
   if not cooldownsOnly then
    cell.actionSlot = slot
-   local icon = C_ActionBar.GetActionTexture(slot)
+   local icon = slot and C_ActionBar.GetActionTexture(slot)
    cell.hasIcon = safe(icon) and icon ~= nil and icon ~= 0
    cell.icon:SetTexture(cell.hasIcon and icon or nil)
    cell.SlotArt:SetShown(not cell.hasIcon)
    cell.border:SetShown(cell.hasIcon)
    local name
-   local usesText = C_ActionBar.UsesActionText(slot)
+   local usesText = slot and C_ActionBar.UsesActionText(slot)
    if safe(usesText) and usesText then name = C_ActionBar.GetActionText(slot) end
    cell.Name:SetText(safe(name) and name or '')
    if GameTooltip:IsOwned(cell) then ShowActionTooltip(cell) end
@@ -268,8 +345,9 @@ function display.RefreshActions(d, cooldownsOnly)
 end
 
 --- Applies the "is this flyout the active one" look: full alpha vs. the inactive
---- opacity setting, mouse/drag enablement for Edit Mode, the focus background, and
---- the per-icon glow (combat only).
+--- opacity setting, expanded icons (if the native bar scales its active bar),
+--- mouse/drag enablement for Edit Mode, the focus background, and the per-icon
+--- glow (combat only).
 function display.UpdateFocus(d, isActive, opacity, combatFocus)
  local frame = d.frame
  local unlocked = state.unlocked
@@ -284,7 +362,10 @@ function display.UpdateFocus(d, isActive, opacity, combatFocus)
   d.mouseEnabled = mouseEnabled
  end
  if frame:IsMouseEnabled() ~= unlocked then frame:EnableMouse(unlocked) end
+ if frame.Selection:IsShown() ~= unlocked then frame.Selection:SetShown(unlocked) end
  if frame.Label:IsShown() ~= unlocked then frame.Label:SetShown(unlocked) end
+ if not unlocked then frame.Selection.MouseOverHighlight:Hide() end
+ ApplyScaling(d, isActive and native.ScalingEnabled())
  local show = isActive and native.HighlightEnabled()
  if frame.BackgroundFocus:IsShown() ~= show then frame.BackgroundFocus:SetShown(show) end
  local glow = show and combatFocus or false

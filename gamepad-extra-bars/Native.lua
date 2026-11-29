@@ -14,8 +14,8 @@ local _, ns = ...
 -- environment, which insecure code like this file cannot wrap.
 --
 -- Public API (ns.native): Ready, UIBlocked, Page, ReadBank, BankMatches,
--- SlotAtlas, HighlightEnabled, IsValidSlot, SetFocusHidden, TriggersDown,
--- HookEditMode.
+-- SlotAtlas, HighlightEnabled, ScalingEnabled, CompactEnabled, CompactPlacement,
+-- IsValidSlot, SetFocusHidden, TriggersDown, HookEditMode.
 
 local native = {}
 ns.native = native
@@ -140,6 +140,43 @@ end
 function native.HighlightEnabled()
  local setting = GamepadMainActionBarFrame and GamepadMainActionBarFrame.showHighlight
  return not safe(setting) or setting ~= false
+end
+
+--- The native bar's "Enable Action Bar Scaling" Edit Mode setting (shouldExpand),
+--- which makes the active bar's buttons larger. Unknown counts as on, the preset default.
+---@return boolean
+function native.ScalingEnabled()
+ local setting = GamepadMainActionBarFrame and GamepadMainActionBarFrame.shouldExpand
+ return not safe(setting) or setting ~= false
+end
+
+--- The native bar's "Compact" Edit Mode setting (useCompactLayout): all four banks
+--- share one spot and only the active one shows. Unknown counts as off.
+---@return boolean
+function native.CompactEnabled()
+ local setting = GamepadMainActionBarFrame and GamepadMainActionBarFrame.useCompactLayout
+ return safe(setting) and setting == true
+end
+
+--- Where the native bank `bank` is drawn in compact mode, in UIParent units: the
+--- center of the page unit's BottomCenteredAnchor (compact mode anchors every bank
+--- there, each centered on it; PageUnit.lua RefreshCompactLayout) and the bank's
+--- scale relative to UIParent. Nothing if unavailable or secret.
+---@param bank string  'leftBar' | 'rightBar'
+---@return number|nil x
+---@return number|nil y
+---@return number|nil scale
+function native.CompactPlacement(bank)
+ local main = GamepadMainActionBarFrame
+ local page = main and main.PageUnit
+ local anchor = page and page.BottomCenteredAnchor
+ local bar = page and page.actionBars and page.actionBars[bank]
+ if not anchor or not bar then return end
+ local x, y = anchor:GetCenter()
+ local anchorScale, barScale = anchor:GetEffectiveScale(), bar:GetEffectiveScale()
+ if not safe(x) or not safe(y) or not safe(anchorScale) or not safe(barScale) or not x or not y then return end
+ local parentScale = UIParent:GetEffectiveScale()
+ return x * anchorScale / parentScale, y * anchorScale / parentScale, barScale / parentScale
 end
 
 --- Whether an action slot is a valid gamepad storage slot.

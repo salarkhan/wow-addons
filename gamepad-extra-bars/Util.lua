@@ -84,18 +84,26 @@ ns.keys = {
 -- (Binder.lua). icons[i] belongs to keys[i]:
 --   atlas   suffix of the empty-slot art used when the native art is unavailable
 --   x, y    offset of that icon inside the display
+--   ex, ey  the same offset when the flyout is expanded (see below)
+--
+-- The offsets are the native bar's own button anchors: x/y are its collapsed
+-- layout and ex/ey its expanded one, which it uses for the active bar while the
+-- Edit Mode setting "Enable Action Bar Scaling" is on (Blizzard_GamepadActionBars/
+-- ActionBarStyles.lua, leftSquareRightCircleStyleInfo). The native bar grows by
+-- 58x18 when expanded, and the expanded display grows by the same amount.
 ns.layout = {
  width = 220, height = 88,  -- size of a flyout display (and of the owner frame), in pixels
+ expandedWidth = 278, expandedHeight = 106,
  contentOffsetY = -7,        -- icons and label sit this far below center (room for the name text)
  icons = {
-  {atlas = 'generic-dpadleft', x = -92, y = 0},
-  {atlas = 'generic-dpadup', x = -58, y = 17},
-  {atlas = 'generic-dpadright', x = -24, y = 0},
-  {atlas = 'generic-dpaddown', x = -58, y = -17},
-  {atlas = 'xbox-x', x = 25, y = 0},
-  {atlas = 'xbox-y', x = 55, y = 18},
-  {atlas = 'xbox-b', x = 85, y = 0},
-  {atlas = 'xbox-a', x = 55, y = -18},
+  {atlas = 'generic-dpadleft', x = -92, y = 0, ex = -119, ey = 0},
+  {atlas = 'generic-dpadup', x = -58, y = 17, ex = -75, ey = 23},
+  {atlas = 'generic-dpadright', x = -24, y = 0, ex = -31, ey = 0},
+  {atlas = 'generic-dpaddown', x = -58, y = -17, ex = -75, ey = -23},
+  {atlas = 'xbox-x', x = 25, y = 0, ex = 32, ey = 0},
+  {atlas = 'xbox-y', x = 55, y = 18, ex = 70, ey = 23},
+  {atlas = 'xbox-b', x = 85, y = 0, ex = 108, ey = 0},
+  {atlas = 'xbox-a', x = 55, y = -18, ex = 70, ey = -23},
  },
 }
 

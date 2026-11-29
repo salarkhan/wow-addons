@@ -38,19 +38,24 @@ local function ActiveSide()
 end
 
 --- Decides whether a side's display should be visible: while Edit Mode is unlocked,
---- while it is the active flyout, or always in 'always' mode. It also needs the
---- native bar to be readable.
+--- while it is the active flyout, or always in 'always' mode. Outside Edit Mode it
+--- also needs the native bar to be readable; in Edit Mode it is shown regardless,
+--- because placing it does not depend on the bank.
+---
+--- In the native bar's compact mode it shows only while active: it sits on the
+--- native bar's spot, so an idle one would cover the bar, and there is nothing to
+--- place in Edit Mode.
 ---@param side table
 ---@param isActive boolean
 ---@param prepare boolean  the caller needs the native page even if the display stays hidden
 ---@return table|nil page  native page unit, nil if the native bar is unavailable
 ---@return boolean show
 local function ResolveVisibility(side, isActive, prepare)
- local show = state.unlocked or isActive or settings.Visibility() == 'always'
+ local show = isActive or (not native.CompactEnabled() and (state.unlocked or settings.Visibility() == 'always'))
  local page
  -- While unlocked the native bar is in Blizzard's edit mode; still read its bank.
  if (show or prepare) and native.Ready() then page = native.Page(state.unlocked) end
- show = page and show
+ show = (page or state.unlocked) and show
  return page, show and true or false
 end
 
@@ -68,7 +73,8 @@ local function RefreshDisplay(side, force, prepare)
  local opacity = settings.Opacity()
  local isActive = ActiveSide() == side
  local page, show = ResolveVisibility(side, isActive, prepare)
- if not page or (not show and not prepare) then
+ local editing = state.unlocked and show
+ if (not page and not editing) or (not show and not prepare) then
   display.Hide(d, opacity)
   return
  end
@@ -79,7 +85,7 @@ local function RefreshDisplay(side, force, prepare)
  -- Rebuild contents when the display is new, about to appear, or the caller insists.
  local rebuild = not d or force or (show and not d.frame:IsShown())
  if rebuild then
-  d = display.Load(side, page)
+  d = display.Load(side, page, editing)
   if not d then return end
  end
  display.Place(side)
@@ -248,10 +254,6 @@ local function SetUnlocked(value)
   Close()
  end
  RefreshDisplays(true)
- if value and not (ns.sides.left.display and ns.sides.right.display) then
-  state.unlocked = false
-  RefreshDisplays(true)
- end
 end
 
 native.HookEditMode(function() SetUnlocked(true) end, function() SetUnlocked(false) end)
@@ -260,7 +262,7 @@ native.HookEditMode(function() SetUnlocked(true) end, function() SetUnlocked(fal
 local function Status()
  ns.Print(('Double-tap window %d ms, visibility %s, scale %.2f, inactive opacity %.2f'):format(settings.TapWindow(), settings.Visibility(), settings.Scale(), settings.Opacity()))
  local active = ActiveSide()
- ns.Print('Native gamepad UI ' .. (native.Ready() and 'ready' or 'not active') .. '; active flyout: ' .. (active and active.name or 'none'))
+ ns.Print('Native gamepad UI ' .. (native.Ready() and 'ready' or 'not active') .. '; active flyout: ' .. (active and active.name or 'none') .. (native.CompactEnabled() and '; compact layout' or ''))
  for _, side in ipairs(sideList) do
   local holder = side.holder
   ns.Print(side.label .. ': combat holder ' .. (holder and holder:GetAttribute('ready') and 'ready' or 'not ready'))

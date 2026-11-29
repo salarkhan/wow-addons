@@ -304,6 +304,10 @@ function Frame:SetAlpha(a) self.alpha = a end
 function Frame:GetAlpha() return self.alpha end
 function Frame:SetScale(s) if self:Allowed('SetScale') then self.scale = s end end
 function Frame:GetScale() return self.scale end
+function Frame:GetEffectiveScale()
+ local parent = self.parent
+ return self.scale * (parent and parent:GetEffectiveScale() or 1)
+end
 function Frame:EnableMouse(v) if self:Allowed('EnableMouse') then self.mouse = v and true or false end end
 function Frame:IsMouseEnabled() return self.mouse end
 function Frame:SetMovable(v) self.movable = v and true or false end
@@ -370,6 +374,9 @@ function Frame:GetAttribute(name) return self.attributes[name] end
 function Frame:SetSwipeTexture(texture) self.swipe = texture end
 function Frame:SetCooldownFromDurationObject(duration) self.cooldownValue = duration end
 function Frame:Clear() self.cooldownValue = nil end
+
+-- NineSliceCodeTemplate frames (NineSlicePanelMixin:SetBlendMode).
+function Frame:SetBlendMode(mode) self.blendMode = mode end
 
 for name, fn in pairs(Frame) do
  FrameMethods[name] = function(self, ...)
@@ -981,6 +988,7 @@ function World:BuildNative(options)
  self.bars = {}
  local function Bar(name, base)
   local bar = self:NativeFrame('Frame', nil, UIParent)
+  bar.scale = options.nativeBarScale or 1
   bar.barName = name
   bar.HarnessLabel = function() return 'native ' .. name end
   bar.BackgroundFocus = bar:CreateTexture(nil, 'BACKGROUND')
@@ -1000,6 +1008,9 @@ function World:BuildNative(options)
  function stanceBar:IsBarActivelyOverridingActionBar(bar) return world.stanceOverriding and bar == leftBar end
 
  local page = {actionBars = {leftBar = leftBar, rightBar = rightBar, stanceBar = stanceBar}}
+ -- Compact mode stacks every bank on this anchor (PageUnit.lua RefreshCompactLayout).
+ page.BottomCenteredAnchor = self:NativeFrame('Frame', nil, UIParent)
+ page.BottomCenteredAnchor:SetPoint('CENTER', UIParent, 'BOTTOMLEFT', 800, 120)
  function page:GetCurrentPage() return world.page end
  setmetatable(page, {__index = function(_, key)
   if key ~= 'activeBar' then return nil end
@@ -1012,6 +1023,10 @@ function World:BuildNative(options)
  main.PageUnit = page
  main.editModeActive = false
  main.showHighlight = options.showHighlight ~= false
+ -- Edit Mode "Enable Action Bar Scaling"; on in the preset layouts.
+ main.shouldExpand = options.shouldExpand ~= false
+ -- Edit Mode "Compact"; off in the preset layouts.
+ main.useCompactLayout = options.compact == true
 
  env.GamepadActionBarBindingUtil = {
   GetGamepadStorageSlotIndexFromPageAndPageUnitSlotID = function(p, id) return p * 100 + id end,
@@ -1128,6 +1143,8 @@ function World:BuildAPI()
   world:FireEvent('ACTIONBAR_SLOT_CHANGED', slot)
  end
  env.Settings = {GetValue = function(name) return world.clientSettings[name] end}
+ -- Only records which texture kit a frame was given (Blizzard_SharedXML/NineSlice.lua).
+ env.NineSliceUtil = {ApplyLayout = function(container, _, textureKit) container.nineSliceKit = textureKit end}
  env.IsModifiedClick = function() return world.modifiedClick end
  env.IsAnyIconSelectorPopupFrameShown = function() return false end
 end
@@ -1200,6 +1217,10 @@ end
 ---   db                saved variables to preload (GamepadExtraBarsDB)
 ---   noGamepadState    GetDeviceMappedState returns nil (no controller state)
 ---   hiddenButtons     {key = true} that ButtonBindingToIndex cannot resolve
+---   showHighlight     native bar "Show Highlight" setting (default true)
+---   shouldExpand      native bar "Enable Action Bar Scaling" setting (default true)
+---   compact           native bar "Compact" setting (default false)
+---   nativeBarScale    scale of the native banks relative to UIParent (default 1)
 ---   screenWidth/Height
 function M.New(options)
  local world = setmetatable({
@@ -1209,6 +1230,7 @@ function M.New(options)
    SecureFrameTemplate = {protected = true, scripts = {}},
    SecureActionButtonTemplate = {protected = true, scripts = {OnClick = SecureActionButtonOnClick}},
    CooldownFrameTemplate = {scripts = {}},
+   NineSliceCodeTemplate = {scripts = {}},
   },
   combat = false, lockdown = false, keys = {}, pressed = {},
   conditions = {dead = false, vehicleui = false, overridebar = false, possessbar = false, petbattle = false},

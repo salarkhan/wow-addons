@@ -43,8 +43,20 @@ inside the restricted environment and binds the flyout from there.
 /extrabars status
 ```
 
-To move the flyouts, open Edit Mode: both flyouts show up and can be dragged
-with the mouse. Closing Edit Mode locks them. Positions are saved as screen
-fractions, shared across Edit Mode layouts.
+To move the flyouts, open Edit Mode: both flyouts show up with Edit Mode's blue
+selection box, whatever the `show` setting, and can be dragged with the mouse.
+Closing Edit Mode locks them. Positions are saved as screen fractions, shared
+across Edit Mode layouts.
+
+An open flyout follows the native bar's Edit Mode setting **Enable Action Bar
+Scaling**: while it is on, the open flyout uses the native bar's larger,
+expanded layout. Idle flyouts (`show always`) stay at the normal size, like an
+inactive native bar.
+
+With the native bar's Edit Mode setting **Compact** on, the flyout replaces the
+native bank in place: it opens on the bank's spot, at its scale, with each icon
+over the button it stands in for. In compact mode the saved position and
+`/extrabars scale` do not apply, and the flyout only shows while open (not in
+`show always` or in Edit Mode, where it would cover the native bar).
 
 Settings live in `GamepadExtraBarsDB` (account-wide).
