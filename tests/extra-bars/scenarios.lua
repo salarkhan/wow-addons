@@ -163,6 +163,30 @@ Scenario('ooc_stance_bar', {}, function(w)
  w:Release(LT); w:Advance(40)
 end)
 
+-- A stance/form bar overriding RT (warrior, druid) is MEDIUM strata at level 5 once
+-- Blizzard reparents it, with button text overlays at level 501. In compact mode it
+-- sits on the flyout's exact spot, so the flyout must draw above all of it or it is
+-- opened but invisible.
+Scenario('compact_stance_bar_rt', {compact = true}, function(w)
+ local strataOrder = {BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5}
+ local function DrawsAbove(a, b)
+  local sa, sb = strataOrder[a:GetFrameStrata()], strataOrder[b:GetFrameStrata()]
+  return sa > sb or (sa == sb and a:GetFrameLevel() > b:GetFrameLevel())
+ end
+ Boot(w)
+ w.stanceActive, w.stanceOverriding, w.stanceTarget = true, true, 'rightBar'
+ DoubleTap(w, RT)
+ local d = w.env.GamepadExtraBarsDisplayRT
+ w:Expect(w:Resolve(A) == oocA, 'a stance bar overriding RT still allows the flyout')
+ w:Expect(d:IsVisible() and DrawsAbove(d, w.bars.stanceBar) and DrawsAbove(d, w.bars.stanceBar.textOverlay), 'compact: open flyout draws above the stance bar')
+ w:Release(RT); w:Advance(40)
+ w:EnterCombat(); w:Advance(300)
+ CombatDoubleTap(w, RT)
+ w:Expect(w:Resolve(A) == combatRightA, 'A is bound to the RT combat flyout')
+ w:Expect(d:IsVisible() and DrawsAbove(d, w.bars.stanceBar) and DrawsAbove(d, w.bars.stanceBar.textOverlay), 'compact: combat flyout draws above the stance bar')
+ w:Release(RT); w:Advance(120)
+end)
+
 -- Another owner holds a binding that beats ours on one key. The flyout opens
 -- anyway; only that key keeps its other binding.
 Scenario('ooc_binding_conflict', {}, function(w)

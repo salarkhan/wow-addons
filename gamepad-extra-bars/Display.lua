@@ -20,6 +20,17 @@ local layout, keys = ns.layout, ns.keys
 local width, height, contentOffsetY = layout.width, layout.height, layout.contentOffsetY
 local expandedWidth, expandedHeight = layout.expandedWidth, layout.expandedHeight
 
+-- Where a display draws. The native action bars are LOW strata, but a stance/form bar
+-- that overrides one is reparented onto it at runtime, which drops it to its parent's
+-- MEDIUM strata, and Blizzard sets the active bar to frame level 5
+-- (GamepadOverrideBarMixin:UpdateOverrideBarPositioning, ActionBar.lua
+-- HIGHLIGHT_ACTIVE_FRAME_LEVEL). A MEDIUM display would then sit under that bar, hidden
+-- completely in compact mode where both share one spot. A higher MEDIUM level is not
+-- enough: each of the bar's buttons carries a TextOverlayContainer (hotkey, count and
+-- name text) at frame level 500+ (Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml),
+-- so the display goes one strata up instead.
+local displayStrata = 'HIGH'
+
 -- Native atlas art used to paint the icons: dpad slots are square, face buttons circular.
 local art = {
  square = {prefix = 'gamepad-actionbar-squareslot-', mask = 'SquareMask', size = 32, expandedSize = 40, border = 'UI-HUD-ActionBar-IconFrame-Border', glow = 'gamepad-actionbar-fx-squareglw', swipe = 'Interface\\Buttons\\WHITE8X8'},
@@ -190,6 +201,8 @@ end
 ---@return table display  {frame, icons}
 local function CreateDisplay(side)
  local frame = CreateFrame('Frame', 'GamepadExtraBarsDisplay' .. side.label, UIParent)
+ -- Before any child is created, so the cells and selection box inherit it.
+ frame:SetFrameStrata(displayStrata)
  frame:Hide()
  frame:EnableMouse(false)
  frame:SetMovable(true)

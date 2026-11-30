@@ -315,6 +315,8 @@ function Frame:SetClampedToScreen(v) self.clamped = v and true or false end
 function Frame:RegisterForDrag(...) self.drag = table.concat({...}, ',') end
 function Frame:SetFrameLevel(level) self.level = level end
 function Frame:GetFrameLevel() return self.level end
+function Frame:SetFrameStrata(strata) self.strata = strata end
+function Frame:GetFrameStrata() return self.strata end
 function Frame:StartMoving() if self.movable then self.moving = true end end
 function Frame:StopMovingOrSizing() self.moving = false end
 
@@ -467,7 +469,7 @@ function World:CreateFrame(kind, name, parent, template)
   [0] = newproxy(),
   world = self, id = self.nextId, kind = kind, name = name, parent = parent,
   template = template or '', shown = true, alpha = 1, scale = 1, width = 0, height = 0,
-  level = parent and (parent.level + 1) or 1, mouse = false, points = {}, protected = false,
+  level = parent and (parent.level + 1) or 1, strata = parent and parent.strata or 'MEDIUM', mouse = false, points = {}, protected = false,
   attributes = {}, scripts = {}, hooks = {}, events = {},
   children = {}, regions = {}, clicks = {LeftButtonUp = true},
   native = self.creatingNative,
@@ -990,6 +992,9 @@ function World:BuildNative(options)
   local bar = self:NativeFrame('Frame', nil, UIParent)
   bar.scale = options.nativeBarScale or 1
   bar.barName = name
+  -- GamepadActionBarTemplate is frameStrata="LOW"; Blizzard raises the active bar to
+  -- frame level 5 (ActionBar.lua HIGHLIGHT_ACTIVE_FRAME_LEVEL).
+  bar.strata, bar.level = 'LOW', 5
   bar.HarnessLabel = function() return 'native ' .. name end
   bar.BackgroundFocus = bar:CreateTexture(nil, 'BACKGROUND')
   bar.buttons = {}
@@ -1005,7 +1010,17 @@ function World:BuildNative(options)
  end
  local leftBar, rightBar, stanceBar = Bar('leftBar', 0), Bar('rightBar', 8), Bar('stanceBar', 16)
  local mainBar = Bar('mainBar', 24)
- function stanceBar:IsBarActivelyOverridingActionBar(bar) return world.stanceOverriding and bar == leftBar end
+ -- The stance bar is reparented onto the action bar it overrides at runtime
+ -- (GamepadOverrideBarMixin:UpdateOverrideBarPositioning), and reparenting drops its
+ -- LOW strata for the parent's, which is UIParent's MEDIUM.
+ stanceBar.strata = 'MEDIUM'
+ -- Each button's TextOverlayContainer is frameLevel 500 in Blizzard's ActionButtonTemplate
+ -- (Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml); in game it reads 501.
+ stanceBar.textOverlay = self:NativeFrame('Frame', nil, stanceBar)
+ stanceBar.textOverlay:SetFrameLevel(501)
+ -- world.stanceTarget: which action bar the stance bar overrides (default 'leftBar').
+ local function StanceTarget() return world.stanceTarget == 'rightBar' and rightBar or leftBar end
+ function stanceBar:IsBarActivelyOverridingActionBar(bar) return world.stanceOverriding and bar == StanceTarget() end
 
  local page = {actionBars = {leftBar = leftBar, rightBar = rightBar, stanceBar = stanceBar}}
  -- Compact mode stacks every action bar on this anchor (PageUnit.lua RefreshCompactLayout).
@@ -1014,8 +1029,9 @@ function World:BuildNative(options)
  function page:GetCurrentPage() return world.page end
  setmetatable(page, {__index = function(_, key)
   if key ~= 'activeBar' then return nil end
-  if world.keys.PADLTRIGGER and not world.keys.PADRTRIGGER then return world.stanceActive and stanceBar or leftBar end
-  if world.keys.PADRTRIGGER and not world.keys.PADLTRIGGER then return rightBar end
+  local function Shown(standard) return world.stanceActive and StanceTarget() == standard and stanceBar or standard end
+  if world.keys.PADLTRIGGER and not world.keys.PADRTRIGGER then return Shown(leftBar) end
+  if world.keys.PADRTRIGGER and not world.keys.PADLTRIGGER then return Shown(rightBar) end
   return mainBar
  end})
 
