@@ -15,6 +15,7 @@ local _, ns = ...
 --   Gesture.lua    out-of-combat double-tap state machine
 --   Flyout.lua     orchestration: visibility rules, open/close, events, Edit Mode, status
 --   Slash.lua      /quickbars
+--   Options.lua    the Options > AddOns page
 --
 -- Three earlier modules call back into Flyout.lua at runtime. Those are the
 -- only backward edges, and each is an explicit hook slot that Flyout.lua fills

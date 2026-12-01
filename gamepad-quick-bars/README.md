@@ -32,6 +32,13 @@ that is not allowed, so a secure handler samples the physical trigger state from
 inside the restricted environment and binds the flyout from there.
 `/quickbars status` reports whether that physical input is readable.
 
+## Settings
+
+Every setting below is also on the addon's page in **Options > AddOns > Gamepad
+Quick Bars**: double-tap speed, when to show the extra bar, double tap in combat,
+idle opacity, size, and a button to reset positions. A change made there in combat
+is saved right away and takes effect for the double tap in combat once combat ends.
+
 ## Commands
 
 ```

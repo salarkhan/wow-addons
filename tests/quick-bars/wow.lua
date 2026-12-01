@@ -752,6 +752,30 @@ function World:Slash(text)
  self:Dispatch(self.env.SlashCmdList.GAMEPADQUICKBARS, text)
 end
 
+--- Changes a control on the addon's Options page, as the Settings panel does: it
+--- calls the proxy setting's setter. `key` is the variable without its prefix.
+function World:SetOption(key, value)
+ self:Log('option %s = %s', key, Format(value))
+ local setting = self.optionSettings['GAMEPAD_QUICK_BARS_' .. key]
+ if not setting then self:Log('option %s does not exist', key) return end
+ self:Dispatch(setting.set, value)
+end
+
+--- What the Options page shows for a control (the proxy setting's getter).
+function World:GetOption(key)
+ local setting = self.optionSettings['GAMEPAD_QUICK_BARS_' .. key]
+ return setting and setting.get()
+end
+
+--- Clicks a button on the addon's Options page by its button text.
+function World:ClickOption(buttonText)
+ self:Log('click option %s', buttonText)
+ for _, control in ipairs(self.optionsPage and self.optionsPage.controls or {}) do
+  if control.kind == 'button' and control.buttonText == buttonText then return self:Dispatch(control.click) end
+ end
+ self:Log('option button %s does not exist', buttonText)
+end
+
 function World:SetPage(page)
  self.page = page
  self:Log('native page = %d', page)
@@ -1158,7 +1182,66 @@ function World:BuildAPI()
   if not copy then world.actions[slot] = nil end
   world:FireEvent('ACTIONBAR_SLOT_CHANGED', slot)
  end
- env.Settings = {GetValue = function(name) return world.clientSettings[name] end}
+ -- Settings: the client setting reader Display.lua uses, plus the part of Blizzard's
+ -- Settings API (Blizzard_Settings_Shared/Blizzard_Settings.lua) that Options.lua
+ -- registers its page with. The page is recorded in world.optionsPage; scenarios
+ -- drive it with SetOption/ClickOption, the way the panel calls a proxy's setter.
+ local function AddControl(category, control)
+  table.insert(category.controls, control)
+  return control
+ end
+ env.Settings = {
+  GetValue = function(name) return world.clientSettings[name] end,
+  VarType = {Boolean = 'boolean', String = 'string', Number = 'number'},
+  RegisterVerticalLayoutCategory = function(name)
+   local category = {name = name, controls = {}, registered = false}
+   local layout = {AddInitializer = function(_, initializer) AddControl(category, initializer) end}
+   return category, layout
+  end,
+  RegisterProxySetting = function(category, variable, varType, name, default, get, set)
+   -- Blizzard_Setting.lua ErrorIfInvalidSettingArguments
+   assert(type(variable) == 'string' and type(name) == 'string', 'setting needs a variable and a name')
+   assert(type(default) == varType, ('default for %s is a %s, not a %s'):format(variable, type(default), varType))
+   local setting = {category = category, variable = variable, varType = varType, name = name, default = default, get = get, set = set}
+   world.optionSettings[variable] = setting
+   return setting
+  end,
+  CreateSliderOptions = function(min, max, step)
+   return {min = min, max = max, step = step, SetLabelFormatter = function(self, _, format) self.format = format end}
+  end,
+  CreateSlider = function(category, setting, options, tooltip)
+   assert(setting.varType == 'number', 'a slider needs a number setting')
+   return AddControl(category, {kind = 'slider', setting = setting, options = options, tooltip = tooltip})
+  end,
+  CreateDropdown = function(category, setting, options, tooltip)
+   return AddControl(category, {kind = 'dropdown', setting = setting, options = options, tooltip = tooltip})
+  end,
+  CreateCheckbox = function(category, setting, tooltip)
+   assert(setting.varType == 'boolean', 'a checkbox needs a boolean setting')
+   return AddControl(category, {kind = 'checkbox', setting = setting, tooltip = tooltip})
+  end,
+  CreateControlTextContainer = function()
+   local container = {data = {}}
+   function container:Add(value, label, tooltip) table.insert(self.data, {value = value, label = label, tooltip = tooltip}) end
+   function container:GetData() return self.data end
+   return container
+  end,
+  RegisterAddOnCategory = function(category)
+   category.registered = true
+   world.optionsPage = category
+  end,
+ }
+ env.CreateSettingsButtonInitializer = function(name, buttonText, buttonClick, tooltip, addSearchTags)
+  assert(addSearchTags ~= nil, 'addSearchTags is required')
+  return {kind = 'button', name = name, buttonText = buttonText, click = buttonClick, tooltip = tooltip}
+ end
+ env.MinimalSliderWithSteppersMixin = {Label = {Left = 1, Right = 2, Top = 3, Min = 4, Max = 5}}
+ -- Blizzard_SharedXML/EventUtil.lua: runs now if the addon is loaded, else on its ADDON_LOADED.
+ env.EventUtil = {ContinueOnAddOnLoaded = function(name, callback)
+  if world.loadedAddons[name] then return callback() end
+  world.addonLoadedCallbacks[name] = world.addonLoadedCallbacks[name] or {}
+  table.insert(world.addonLoadedCallbacks[name], callback)
+ end}
  -- Only records which texture kit a frame was given (Blizzard_SharedXML/NineSlice.lua).
  env.NineSliceUtil = {ApplyLayout = function(container, _, textureKit) container.nineSliceKit = textureKit end}
  env.IsModifiedClick = function() return world.modifiedClick end
@@ -1254,6 +1337,7 @@ function M.New(options)
   overrides = {}, bindings = {}, seq = 0, drivers = {},
   actions = {}, page = 1, coreBindingsOnly = true, keyboardFocus = nil, cursor = nil,
   clientSettings = {lockActionBars = false}, modifiedClick = false,
+  optionSettings = {}, optionsPage = nil, loadedAddons = {}, addonLoadedCallbacks = {},
   hiddenButtons = options.hiddenButtons or {},
  }, World)
 
@@ -1312,6 +1396,9 @@ end
 function World:Login()
  if self.options.db then self.env.GamepadQuickBarsDB = self.options.db end
  self:FireEvent('ADDON_LOADED', self.addonName)
+ self.loadedAddons[self.addonName] = true
+ for _, callback in ipairs(self.addonLoadedCallbacks[self.addonName] or {}) do self:Dispatch(callback) end
+ self.addonLoadedCallbacks[self.addonName] = nil
  self:FireEvent('PLAYER_LOGIN')
  self:FireEvent('PLAYER_ENTERING_WORLD', true, false)
  self:Advance(50)
