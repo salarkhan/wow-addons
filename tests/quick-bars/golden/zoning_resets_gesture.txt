@@ -1,0 +1,18 @@
+[    0] loaded gamepad-quick-bars
+[    0] event ADDON_LOADED "gamepad-quick-bars"
+[    0] event PLAYER_LOGIN
+[    0] hide GamepadQuickBarsCombatPageLTOwner
+[    0] register driver GamepadQuickBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayLT
+[    0] hide GamepadQuickBarsCombatPageRTOwner
+[    0] register driver GamepadQuickBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayRT
+[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[    0] event PLAYER_ENTERING_WORLD true false
+[   50] press PADLTRIGGER -> none
+[  110] release PADLTRIGGER
+[  130] event PLAYER_ENTERING_WORLD false true
+[  130] press PADLTRIGGER -> none
+[  190] ok: zoning between taps cancels the double tap
+[  190] release PADLTRIGGER

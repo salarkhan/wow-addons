@@ -1,0 +1,54 @@
+[    0] loaded gamepad-quick-bars
+[    0] event ADDON_LOADED "gamepad-quick-bars"
+[    0] event PLAYER_LOGIN
+[    0] hide GamepadQuickBarsCombatPageLTOwner
+[    0] register driver GamepadQuickBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayLT
+[    0] hide GamepadQuickBarsCombatPageRTOwner
+[    0] register driver GamepadQuickBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayRT
+[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[    0] event PLAYER_ENTERING_WORLD true false
+[   50] press PADLTRIGGER -> none
+[  110] release PADLTRIGGER
+[  510] press PADLTRIGGER -> none
+[  570] ok: second tap after the window does not open
+[  570] release PADLTRIGGER
+[  970] press PADLTRIGGER -> none
+[ 1370] release PADLTRIGGER
+[ 1390] press PADLTRIGGER -> none
+[ 1450] ok: a long first press is not a tap
+[ 1450] release PADLTRIGGER
+[ 1850] press PADLTRIGGER -> none
+[ 1910] release PADLTRIGGER
+[ 1930] press PADRTRIGGER -> none
+[ 1990] ok: tap LT then press RT does not open
+[ 1990] release PADRTRIGGER
+[ 2390] slash /quickbars tap 150
+[ 2390] PRINT |cff88ccffGamepad Quick Bars:|r Double-tap window: 150 ms
+[ 2390] press PADLTRIGGER -> none
+[ 2450] release PADLTRIGGER
+[ 2570] press PADLTRIGGER -> none
+[ 2630] ok: shorter window (150 ms) rejects a 180 ms gap
+[ 2630] release PADLTRIGGER
+[ 3030] press PADLTRIGGER -> none
+[ 3070] release PADLTRIGGER
+[ 3110] press PADLTRIGGER -> none
+[ 3120] hide GamepadQuickBarsOwner
+[ 3120] register driver GamepadQuickBarsOwner state-combat = "[combat] combat; peaceful"
+[ 3120] show GamepadQuickBarsOwner
+[ 3120] show GamepadQuickBarsDisplayLT
+[ 3120] bind GamepadQuickBarsOwner PADDLEFT -> CLICK GamepadQuickBarsAction1:LeftButton (priority)
+[ 3120] bind GamepadQuickBarsOwner PADDUP -> CLICK GamepadQuickBarsAction2:LeftButton (priority)
+[ 3120] bind GamepadQuickBarsOwner PADDRIGHT -> CLICK GamepadQuickBarsAction3:LeftButton (priority)
+[ 3120] bind GamepadQuickBarsOwner PADDDOWN -> CLICK GamepadQuickBarsAction4:LeftButton (priority)
+[ 3120] bind GamepadQuickBarsOwner PAD3 -> CLICK GamepadQuickBarsAction5:LeftButton (priority)
+[ 3120] bind GamepadQuickBarsOwner PAD4 -> CLICK GamepadQuickBarsAction6:LeftButton (priority)
+[ 3120] bind GamepadQuickBarsOwner PAD2 -> CLICK GamepadQuickBarsAction7:LeftButton (priority)
+[ 3120] bind GamepadQuickBarsOwner PAD1 -> CLICK GamepadQuickBarsAction8:LeftButton (priority)
+[ 3170] ok: shorter window accepts a quick double tap
+[ 3170] release PADLTRIGGER
+[ 3180] clear bindings of GamepadQuickBarsOwner (8)
+[ 3180] hide GamepadQuickBarsOwner
+[ 3180] hide GamepadQuickBarsDisplayLT

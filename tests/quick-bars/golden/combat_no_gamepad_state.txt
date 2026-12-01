@@ -1,0 +1,28 @@
+[    0] loaded gamepad-quick-bars
+[    0] event ADDON_LOADED "gamepad-quick-bars"
+[    0] event PLAYER_LOGIN
+[    0] hide GamepadQuickBarsCombatPageLTOwner
+[    0] register driver GamepadQuickBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayLT
+[    0] hide GamepadQuickBarsCombatPageRTOwner
+[    0] register driver GamepadQuickBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayRT
+[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[    0] event PLAYER_ENTERING_WORLD true false
+[   50] event PLAYER_REGEN_DISABLED
+[   50] -- lockdown on
+[  350] press PADLTRIGGER -> none
+[  430] release PADLTRIGGER
+[  510] press PADLTRIGGER -> none
+[  630] ok: no flyout when secure code cannot read the pad
+[  630] release PADLTRIGGER
+[  750] slash /quickbars status
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r Double-tap window 280 ms, visibility held, scale 1.00, inactive opacity 1.00
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r Native gamepad UI ready; active flyout: none
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r LT: combat holder ready
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r RT: combat holder ready
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r Combat double-tap: on
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r Combat polling interval: 50 ms
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r PADLTRIGGER: physical input detected
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r PADRTRIGGER: physical input detected

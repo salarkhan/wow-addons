@@ -3,7 +3,7 @@
 Reference for choosing input gestures in these addons. Sourced from Blizzard's UI
 code for the Forever client: `Gethe/wow-ui-source`, branch `forever`, commit
 `d9c22e32cb240afb82bb2ecefbb78ef935333f59` (1.60.1, 71139), which is the same build
-`tests/extra-bars/framexml/fetch.sh` pins. Paths below are relative to
+`tests/quick-bars/framexml/fetch.sh` pins. Paths below are relative to
 `Interface/AddOns/` in that repo. Re-check them after a client update.
 
 Default key bindings for the `GamepadModeInGameCore` context are set by the game
@@ -139,7 +139,7 @@ on the next gamepad button press but lets that press through (`FlyoutRadial.lua`
 **Decision:** don't use these chords. Five of nine classes collide with the class
 radials. Every class collides with the shoulder targeting modifier, which an
 addon cannot cancel in combat: secure handler code can't reach `GamepadMode` or
-`GamepadTargetLogic`. Both double-tap detectors in extra-bars treat a held
+`GamepadTargetLogic`. Both double-tap detectors in quick-bars treat a held
 shoulder as "blocked" for this reason.
 
 ## Stick clicks (L3 / R3)
@@ -154,7 +154,7 @@ shoulder as "blocked" for this reason.
   autorun and RT+R3 still pings. Not verified against client-side defaults.
 
 **Considered and not adopted (2026-11-27):** "hold trigger + click stick" to open
-the extra-bars flyout. It would work, but only if the stick click is bound while
+the quick-bars flyout. It would work, but only if the stick click is bound while
 the trigger is held, so autorun and ping don't fire too. The double-tap gesture
 was kept.
 
@@ -164,5 +164,5 @@ was kept.
   (`SetOverrideBinding(UIParent, true, ...)`, `InputBindingStack/*.lua`).
 - A binding group marked `TreatAsCore` (radial popups, the HUD modifier group)
   still counts as "only core bindings active".
-- Any other group makes `IsOnlyCoreBindingSetActive()` false. extra-bars uses
+- Any other group makes `IsOnlyCoreBindingSetActive()` false. quick-bars uses
   that check (`native.UIBlocked`) to stay out of menus.

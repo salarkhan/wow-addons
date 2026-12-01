@@ -1,3 +1,3 @@
 .DS_Store
-tests/extra-bars/out/
-tests/extra-bars/framexml/cache/
+tests/quick-bars/out/
+tests/quick-bars/framexml/cache/

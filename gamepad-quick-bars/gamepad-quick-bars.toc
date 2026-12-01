@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: Gamepad: Quick Bars
+## Notes: Double-tap and hold LT or RT for quick access to another page of the action bar
+## Version: 0.1.0
+## SavedVariables: GamepadQuickBarsDB
+## OptionalDeps: Blizzard_GamepadActionBars
+
+Util.lua
+Settings.lua
+Native.lua
+Display.lua
+CombatTap.lua
+Binder.lua
+Gesture.lua
+Flyout.lua
+Slash.lua

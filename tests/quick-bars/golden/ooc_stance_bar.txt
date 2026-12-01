@@ -1,0 +1,37 @@
+[    0] loaded gamepad-quick-bars
+[    0] event ADDON_LOADED "gamepad-quick-bars"
+[    0] event PLAYER_LOGIN
+[    0] hide GamepadQuickBarsCombatPageLTOwner
+[    0] register driver GamepadQuickBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayLT
+[    0] hide GamepadQuickBarsCombatPageRTOwner
+[    0] register driver GamepadQuickBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayRT
+[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[    0] event PLAYER_ENTERING_WORLD true false
+[   50] press PADLTRIGGER -> none
+[  110] release PADLTRIGGER
+[  170] press PADLTRIGGER -> none
+[  180] hide GamepadQuickBarsOwner
+[  180] register driver GamepadQuickBarsOwner state-combat = "[combat] combat; peaceful"
+[  180] show GamepadQuickBarsOwner
+[  180] show GamepadQuickBarsDisplayLT
+[  180] bind GamepadQuickBarsOwner PADDLEFT -> CLICK GamepadQuickBarsAction1:LeftButton (priority)
+[  180] bind GamepadQuickBarsOwner PADDUP -> CLICK GamepadQuickBarsAction2:LeftButton (priority)
+[  180] bind GamepadQuickBarsOwner PADDRIGHT -> CLICK GamepadQuickBarsAction3:LeftButton (priority)
+[  180] bind GamepadQuickBarsOwner PADDDOWN -> CLICK GamepadQuickBarsAction4:LeftButton (priority)
+[  180] bind GamepadQuickBarsOwner PAD3 -> CLICK GamepadQuickBarsAction5:LeftButton (priority)
+[  180] bind GamepadQuickBarsOwner PAD4 -> CLICK GamepadQuickBarsAction6:LeftButton (priority)
+[  180] bind GamepadQuickBarsOwner PAD2 -> CLICK GamepadQuickBarsAction7:LeftButton (priority)
+[  180] bind GamepadQuickBarsOwner PAD1 -> CLICK GamepadQuickBarsAction8:LeftButton (priority)
+[  230] ok: a stance bar overriding LT still allows the flyout
+[  230] release PADLTRIGGER
+[  240] clear bindings of GamepadQuickBarsOwner (8)
+[  240] hide GamepadQuickBarsOwner
+[  240] hide GamepadQuickBarsDisplayLT
+[  270] press PADLTRIGGER -> none
+[  330] release PADLTRIGGER
+[  390] press PADLTRIGGER -> none
+[  450] ok: a stance bar that is not overriding LT blocks it
+[  450] release PADLTRIGGER
