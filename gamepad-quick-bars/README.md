@@ -3,8 +3,6 @@
 Adds one feature: the LT / RT double-tap **Page 3 flyout** for WoW Forever's native Gamepad UI,
 for quick access to another page of the action bar.
 
-Formerly Gamepad Extra Bars. `/extrabars` still works as an alias for `/quickbars`.
-
 Double-tap LT or RT and hold the second press. While held, the dpad and face
 buttons fire that trigger's Page 3 slots instead of its normal action bar, and a small
 eight-icon flyout shows what they do. Release the trigger and everything goes

@@ -30,8 +30,6 @@ local usage = {
 }
 
 SLASH_GAMEPADQUICKBARS1 = '/quickbars'
--- The addon was called Gamepad Extra Bars; keep its old command working.
-SLASH_GAMEPADQUICKBARS2 = '/extrabars'
 SlashCmdList.GAMEPADQUICKBARS = function(message)
  local flyout = ns.flyout
  if not settings.db or not flyout then ns.Print('Not ready yet.') return end
