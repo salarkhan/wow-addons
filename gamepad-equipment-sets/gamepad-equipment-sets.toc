@@ -1,5 +1,6 @@
 ## Interface: 16001
 ## Title: Gamepad: Equipment Sets
+## IconTexture: Interface\AddOns\gamepad-equipment-sets\icon.png
 ## Notes: Shows the equipment set list on the Character frame again after switching to (or from) the native Gamepad UI.
 ## Version: 0.1.0
 

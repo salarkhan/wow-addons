@@ -1,5 +1,6 @@
 ## Interface: 16001
 ## Title: Gamepad: Bank Swap
+## IconTexture: Interface\AddOns\gamepad-bank-swap\icon.png
 ## Notes: With a bank open, press face-left (X on Steam Deck/Xbox, Square on PlayStation) on the selected item to move it between bag and bank. Native Gamepad UI only.
 ## Version: 0.1.0
 
