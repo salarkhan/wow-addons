@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: Gamepad: Chat Move
+## Notes: Lets the main chat window sit flush against the left and top edges of the screen.
+## Version: 0.1.0
+
+ChatMove.lua

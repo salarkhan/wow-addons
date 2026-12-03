@@ -213,7 +213,8 @@ local function Selection()
  local manager = GamepadMode and GamepadMode.FrameControlsManager
  if not manager or manager.isUIFocused ~= true then return end
  local button = SmartNavigation and SmartNavigation.GetCurrentButton and SmartNavigation:GetCurrentButton()
- if not button or not button:IsShown() then return end
+ -- Forbidden (Blizzard-only) frames error on any other method call, so check before IsShown.
+ if not button or (button.IsForbidden and button:IsForbidden()) or not button:IsShown() then return end
  return BankSelection(manager, button) or BackpackDeposit(manager, button) or BackpackUse(manager, button)
 end
 
