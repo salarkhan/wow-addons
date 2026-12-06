@@ -1,67 +1,72 @@
--- Gamepad Bank Swap: contextual face-left while banking.
+-- Gamepad Bank Swap: with the bank open, face-left (X / Square) moves the item under
+-- the controller cursor between bags and bank.
 --
--- While the controller cursor sits on a bank item, face-left withdraws the stack. On a
--- backpack item with the bank open, face-left deposits the stack into the active bank
--- type. As a third case, a backpack item with an on-use spell that the native
--- Use check rejects gets a Use action. There is no bulk "Deposit All Materials".
+-- While the cursor sits on a bank item, face-left withdraws the stack. On a backpack
+-- item with the bank open, it deposits the stack into the bank type being viewed. As a
+-- bonus, a backpack item with an on-use spell that Blizzard's own "Use" prompt skips
+-- gets a Use action. There is no bulk "Deposit All Materials".
 --
--- The binding is owned by a secure state handler and points at a hidden button
--- whose click calls the native transfer API exactly once per press. A combat
--- state driver clears the binding in combat.
+-- How it takes over the button without breaking Blizzard's UI (for readers new to
+-- WoW addons):
+-- * Override binding: a temporary key binding owned by one frame that sits on top of
+--   the player's normal bindings. Clearing that frame's overrides gives the key back.
+-- * We bind face-left to "click our hidden button". Its OnClick does the move, with
+--   the same C_Container.UseContainerItem call a right-click on a bag item uses.
+-- * Combat lockdown: in combat the game blocks addons from changing bindings. So the
+--   owner is a secure handler frame: code written as strings in its attributes
+--   ("snippets") runs in Blizzard's restricted sandbox, which may change bindings even
+--   in combat. A state driver (RegisterStateDriver) flips its 'state-combat' attribute
+--   when combat starts, and the '_onstate-combat' snippet clears the binding, so
+--   face-left goes back to normal.
+-- * Taint: values an addon writes into Blizzard's Lua tables are marked as
+--   addon-owned, and Blizzard code that later reads them during protected work gets
+--   blocked. We only call widget methods (SetPromptText/Show/Hide) on the bag footer's
+--   label and never write fields into Blizzard tables.
 
--- Helpers. "Secret" values are ones the client hides from addons in combat; any
--- comparison on them errors, so every API result is checked before it is used.
---- True if `value` is a secret value.
-local function Secret(value) return issecretvalue and issecretvalue(value) or false end
---- True only for a real, non-NaN number (and not secret).
-local function FiniteNumber(value) return not Secret(value) and type(value) == 'number' and value == value end
---- Chat print with this addon's prefix.
-local function Print(text) print('|cff88ccffGamepad Bank Swap:|r ' .. tostring(text)) end
--- owner  secure frame that carries the face-left binding
--- click  hidden secure button the binding clicks; its OnClick does the transfer
--- key   the face-left binding name
-local owner, click, key
--- Anchor for the invisible 1x1 secure frames: off-screen so they are never seen or clicked.
-local offscreen = -100
--- When set, we have rewritten the native footer's face-left label; holds what is needed to undo it.
+local function Print(text) print('|cff88ccffGamepad Bank Swap:|r ' .. text) end
+
+-- The face-left key name ("PAD3").
+local key = GAMEPAD_FACE_LEFT
+-- owner: secure frame that carries the face-left override binding (see the header).
+-- click: hidden button the binding clicks; its OnClick does the transfer.
+-- Both are created the first time face-left would be useful.
+local owner, click
+-- When set, we have rewritten the bag footer's face-left label; holds what is needed to undo it.
 local promptOverride
 -- Seconds between polls, and the time accumulated toward the next one.
 local pollInterval = .05
 local elapsed = 0
 -- True while the face-left binding is currently installed.
 local active = false
--- Windows that already use right-click/face-left on bag items; the 'Use' action is suppressed while one is open.
+-- Windows that already use right-click/face-left on bag items; the bonus Use action is
+-- off while one is open.
 local useBlockingWindows = {'BankFrame', 'GuildBankFrame', 'MerchantFrame', 'MailFrame', 'TradeFrame', 'AuctionFrame', 'AuctionHouseFrame', 'ItemUpgradeFrame', 'ObliterumForgeFrame'}
 
--- Presentation only: swap the native footer's face-left label, never its binding tables.
---- Puts the native footer's face-left label back how we found it (text and visibility), but
---- only if it still shows our text, so we never clobber someone else's change.
---- Presentation only: it never touches the native binding tables.
+--- Puts the bag footer's face-left label back how we found it, but only if it still
+--- shows our text, so we never clobber someone else's change. Never force-shows it:
+--- Blizzard's footer may have hidden that prompt since (e.g. the cursor moved to an
+--- empty slot), and showing it would leave a dead label on screen.
 local function RestorePrompt()
  local saved = promptOverride
  promptOverride = nil
  if not saved then return end
- local text = saved.prompt.ControlDescText.FontString
- if text:GetText() == saved.label then
-  saved.prompt:SetPromptText(saved.original)
-  saved.prompt:SetShown(saved.shown)
-  saved.legend:ApplyDefaultPromptPositioning()
- end
+ local prompt = saved.prompt
+ if prompt.ControlDescText.FontString:GetText() ~= saved.label then return end
+ prompt:SetPromptText(saved.original)
+ if not saved.shown then prompt:Hide() end
+ saved.legend:ApplyDefaultPromptPositioning()
 end
 
---- Changes the label of the footer prompt for the binding `input` (e.g. face-left) to `label`, on the
---- footer of `frame`. Only matches a prompt with a single icon, so combinations such
---- as LB+face-left are left alone. Remembers the original so RestorePrompt can undo it.
----@param frame table  frame that owns a gamepadFooter (the bank or the bags)
----@param input string  binding name to look for, e.g. 'PAD3'
----@param label string
-local function ReplacePrompt(frame, input, label)
- local footer = frame and frame.gamepadFooter
+--- Changes the bag footer's face-left label to `label`. Only matches a prompt with a
+--- single button icon, so combinations such as LB+face-left are left alone. Remembers
+--- the original so RestorePrompt can undo it. (The bank itself has no gamepad footer
+--- on this client, so withdrawing shows no label.)
+local function ReplacePrompt(label)
+ local footer = ContainerFrameCombinedBags.gamepadFooter
  local legend = footer and footer.inputLegend
- if not legend or not legend.promptFrames or not legend.ApplyDefaultPromptPositioning then RestorePrompt() return end
+ if not legend then RestorePrompt() return end
  for promptKey, prompt in pairs(legend.promptFrames) do
-  -- A single icon excludes combinations such as LB+face-left. Read the native cache only.
-  if type(promptKey) == 'string' and promptKey:find(input, 1, true) and prompt.InputIcons and #prompt.InputIcons == 1 and prompt.ControlDescText and prompt.ControlDescText.FontString and prompt.SetPromptText then
+  if promptKey:find(key, 1, true) and #prompt.InputIcons == 1 then
    local saved = promptOverride
    if saved and saved.prompt == prompt and saved.label == label and prompt.ControlDescText.FontString:GetText() == label then
     if not prompt:IsShown() then prompt:Show(); legend:ApplyDefaultPromptPositioning() end
@@ -78,159 +83,129 @@ local function ReplacePrompt(frame, input, label)
  RestorePrompt()
 end
 
---- True when addons are restricted right now (combat, or the combat add-on
---- restriction is active or unreadable). We do nothing while restricted.
+--- True in combat lockdown (addons can't change bindings) or while Blizzard's combat
+--- addon restriction is on. We do nothing then.
 local function Restricted()
- if InCombatLockdown() then return true end
- if C_RestrictedActions and C_RestrictedActions.IsAddOnRestrictionActive and Enum and Enum.AddOnRestrictionType then
-  local value = C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType.Combat)
-  return Secret(value) or value
- end
- return false
+ return InCombatLockdown() or C_RestrictedActions.IsAddOnRestrictionActive(Enum.AddOnRestrictionType.Combat)
 end
 
---- True if `frame` is `parent` or inside it. Walks up at most 30 parents and bails on forbidden frames.
+--- True if `frame` is `parent` or inside it. Walks up at most 30 parents and stops at
+--- forbidden frames (Blizzard-only frames that addon code can't read at all).
 local function Descendant(frame, parent)
  for _ = 1, 30 do
   if frame == parent then return true end
-  if not frame or not frame.GetParent or (frame.IsForbidden and frame:IsForbidden()) then return false end
+  if not frame or frame:IsForbidden() then return false end
   frame = frame:GetParent()
  end
  return false
 end
 
---- True if `frame` is shown and both the UI's focused frame and `button` are inside it.
+--- True if `frame` is shown and both the gamepad's focused window and `button` are inside it.
 local function IsFocusedWithin(manager, button, frame)
- return frame and frame:IsShown() and Descendant(manager.focusedFrame, frame) and Descendant(button, frame)
+ return frame:IsShown() and Descendant(manager.focusedFrame, frame) and Descendant(button, frame)
 end
 
---- Item info for a bag slot, or nothing if the slot is empty, the item is locked, or
---- the data is unusable.
+--- Item info for a bag slot, or nothing if the slot is empty or the item is locked
+--- (mid-move).
 local function UnlockedItemInfo(bag, slot)
  local info = C_Container.GetContainerItemInfo(bag, slot)
- if not info or Secret(info.isLocked) or info.isLocked or not FiniteNumber(info.itemID) then return end
- return info
+ if info and not info.isLocked then return info end
 end
 
---- Reads the backpack item under the cursor `button`. Returns bag, slot, info for a
---- valid, unlocked item, otherwise nothing.
----@return number|nil bag
----@return number|nil slot
----@return table|nil info  C_Container item info
+--- Reads the backpack item under the cursor `button`. Returns bag, slot, info for an
+--- unlocked item, otherwise nothing.
 local function BackpackItem(button)
- if not button.GetBagID or not button.GetID then return end
+ if not button.GetBagID then return end
  local bag, slot = button:GetBagID(), button:GetID()
- local maxBag = NUM_TOTAL_BAG_FRAMES or NUM_BAG_SLOTS or 4
- if not FiniteNumber(bag) or bag < 0 or bag > maxBag or not FiniteNumber(slot) or slot < 1 then return end
+ if bag < 0 or bag > NUM_TOTAL_BAG_FRAMES or slot < 1 then return end
  local info = UnlockedItemInfo(bag, slot)
- if not info then return end
- return bag, slot, info
+ if info then return bag, slot, info end
+end
+
+--- The bank type being viewed (Enum.BankType), if the bank is open and usable.
+--- GetActiveBankType is nil while the bank panel is hidden.
+local function UsableBankType()
+ local kind = BankFrame:GetActiveBankType()
+ if kind and BankFrame:IsShown() and C_Bank.CanUseBank(kind) then return kind end
 end
 
 -- The three cases below each return a "selection" table, or nothing if they do not apply:
 --   {bag = number, slot = number, action = 'withdraw'|'deposit'|'use',
---    frame = the frame whose footer shows the label, bankType = Enum.BankType (deposit only)}
+--    bankType = Enum.BankType (deposit only)}
 
---- Case 1: the cursor is on an item in the open bank (withdraw). Does not apply if the
---- item is locked, the bank is unusable, or the button belongs to a different bank type.
+--- Case 1: the cursor is on an unlocked item in the open bank, of the bank type being
+--- viewed (withdraw).
 local function BankSelection(manager, button)
- if not BankFrame or not BankFrame.GetActiveBankType or not C_Bank or not C_Bank.CanUseBank then return end
- if not IsFocusedWithin(manager, button, BankFrame) then return end
- if not button.GetBankTabID or not button.GetContainerSlotID or not button.GetBankType then return end
- local kind = BankFrame:GetActiveBankType()
- local buttonKind = button:GetBankType()
- if Secret(kind) or Secret(buttonKind) or kind == nil or buttonKind ~= kind then return end
- local available = C_Bank.CanUseBank(kind)
- if Secret(available) or not available then return end
+ if not IsFocusedWithin(manager, button, BankFrame) or not button.GetBankType then return end
+ local kind = UsableBankType()
+ if not kind or button:GetBankType() ~= kind then return end
  local bag, slot = button:GetBankTabID(), button:GetContainerSlotID()
- if not FiniteNumber(bag) or not FiniteNumber(slot) or slot < 1 then return end
- if not UnlockedItemInfo(bag, slot) then return end
- return {bag = bag, slot = slot, action = 'withdraw', frame = BankFrame}
+ if slot < 1 or not UnlockedItemInfo(bag, slot) then return end
+ return {bag = bag, slot = slot, action = 'withdraw'}
 end
 
 --- Case 2: the cursor is on a backpack item and a bank is open (deposit). Applies if
 --- the item may go into the bank type being viewed.
 local function BackpackDeposit(manager, button)
- local frame = ContainerFrameCombinedBags
- if not IsFocusedWithin(manager, button, frame) then return end
- if not BankFrame or not BankFrame:IsShown() or not BankFrame.GetActiveBankType then return end
- if not C_Bank or not C_Bank.CanUseBank or not C_Bank.IsItemAllowedInBankType or not ItemLocation then return end
- local kind = BankFrame:GetActiveBankType()
- if Secret(kind) or kind == nil then return end
- local available = C_Bank.CanUseBank(kind)
- if Secret(available) or not available then return end
+ if not IsFocusedWithin(manager, button, ContainerFrameCombinedBags) then return end
+ local kind = UsableBankType()
+ if not kind then return end
  local bag, slot = BackpackItem(button)
  if not bag then return end
- local allowed = C_Bank.IsItemAllowedInBankType(kind, ItemLocation:CreateFromBagAndSlot(bag, slot))
- if Secret(allowed) or allowed ~= true then return end
- return {bag = bag, slot = slot, action = 'deposit', frame = frame, bankType = kind}
+ if not C_Bank.IsItemAllowedInBankType(kind, ItemLocation:CreateFromBagAndSlot(bag, slot)) then return end
+ return {bag = bag, slot = slot, action = 'deposit', bankType = kind}
 end
 
---- Case 3 (bonus): the cursor is on a backpack item with an on-use spell that the
---- native Use check rejects (the item is not "usable", not equippable, not readable).
+--- Case 3 (bonus): the cursor is on a backpack item with an on-use spell that
+--- Blizzard's bag footer doesn't offer "Use" for. The footer only offers it when
+--- C_Item.IsUsableItem is true (Gamepad_IsUseItemActionValid in ContainerFrame.lua);
+--- we also skip equippable, readable and lootable items, which have their own actions.
 --- Not offered while dead, or while a window that already handles item use is open.
 local function BackpackUse(manager, button)
- local dead = UnitIsDeadOrGhost and UnitIsDeadOrGhost('player')
- if Secret(dead) or dead then return end
- local frame = ContainerFrameCombinedBags
- if not IsFocusedWithin(manager, button, frame) then return end
+ if UnitIsDeadOrGhost('player') then return end
+ if not IsFocusedWithin(manager, button, ContainerFrameCombinedBags) then return end
  for _, name in ipairs(useBlockingWindows) do
   local window = _G[name]
   if window and window:IsShown() then return end
  end
- if not C_Item or not C_Item.IsUsableItem or not C_Item.IsEquippableItem or not C_Item.GetItemSpell then return end
  local bag, slot, info = BackpackItem(button)
- if not bag then return end
- if Secret(info.hasLoot) or info.hasLoot then return end
- local usable = C_Item.IsUsableItem(info.itemID)
- if Secret(usable) or usable ~= false then return end -- Native Use already handles true.
- local equippable = C_Item.IsEquippableItem(info.itemID)
- if Secret(equippable) or equippable ~= false then return end
- if button.IsReadable then
-  local ok, readable = pcall(button.IsReadable, button)
-  if not ok or Secret(readable) or readable then return end
- end
+ if not bag or info.hasLoot then return end
+ if C_Item.IsUsableItem(info.itemID) or C_Item.IsEquippableItem(info.itemID) then return end
+ if button:IsReadable() then return end
  local _, spell = C_Item.GetItemSpell(info.itemID)
- if not FiniteNumber(spell) or spell <= 0 then return end
- return {bag = bag, slot = slot, action = 'use', frame = frame}
+ if not spell or spell <= 0 then return end
+ return {bag = bag, slot = slot, action = 'use'}
 end
 
---- Decides what face-left should do right now: returns a selection table (see above), or
---- nothing when face-left should keep its native behaviour. Bails on restricted state,
---- non-gamepad input, an item or spell on the cursor, spell targeting, or no focused
---- UI button. Tried in order: withdraw, deposit, use.
----@return table|nil selection
+--- Decides what face-left should do right now: returns a selection table (see above),
+--- or nothing when face-left should keep its normal behaviour. Bails when restricted,
+--- outside the Gamepad UI, with an item or spell on the cursor, while a spell is
+--- targeting, or with no focused button. Tried in order: withdraw, deposit, use.
 local function Selection()
- if Restricted() then return end
- local style = C_CVar and C_CVar.GetCVar('InputDeviceInterfaceStyle')
- if Secret(style) or tonumber(style) ~= 1 then return end
- if not C_Container or not C_Container.UseContainerItem then return end
- if GetCursorInfo and GetCursorInfo() then return end
- if SpellIsTargeting then
-  local targeting = SpellIsTargeting()
-  if Secret(targeting) or targeting then return end
- end
- local manager = GamepadMode and GamepadMode.FrameControlsManager
- if not manager or manager.isUIFocused ~= true then return end
- local button = SmartNavigation and SmartNavigation.GetCurrentButton and SmartNavigation:GetCurrentButton()
- -- Forbidden (Blizzard-only) frames error on any other method call, so check before IsShown.
- if not button or (button.IsForbidden and button:IsForbidden()) or not button:IsShown() then return end
+ if Restricted() or not InputUtil.IsGamepadUIEnabled() then return end
+ if GetCursorInfo() or SpellIsTargeting() then return end
+ -- The gamepad UI's focus tracking: isUIFocused is true while the controller cursor
+ -- is in a window (rather than controlling your character).
+ local manager = GamepadMode.FrameControlsManager
+ if manager.isUIFocused ~= true then return end
+ local button = SmartNavigation:GetCurrentButton()
+ -- Forbidden frames error on any other method call, so check before IsShown.
+ if not button or button:IsForbidden() or not button:IsShown() then return end
  return BankSelection(manager, button) or BackpackDeposit(manager, button) or BackpackUse(manager, button)
 end
 
---- OnClick of the hidden button: performs the transfer once per face-left press. Deposits
---- into the warband (account) bank are skipped for refundable items so the native
---- confirmation can protect refund eligibility.
+--- OnClick of the hidden button: performs the transfer once per face-left press.
+--- Deposits of refundable items into the warband (account) bank are skipped: moving
+--- them there ends the refund, and Blizzard shows a warning only when you place the
+--- item by hand.
 local function Transfer()
  local selection = Selection()
  if not selection then return end
  local bag, slot = selection.bag, selection.slot
- -- Same native transfer/use API, invoked once by the user's face-left press only.
  if selection.action == 'deposit' then
-  if Enum and Enum.BankType and selection.bankType == Enum.BankType.Account then
-   local location = ItemLocation:CreateFromBagAndSlot(bag, slot)
-   local refundable = not C_Item or not C_Item.CanBeRefunded or C_Item.CanBeRefunded(location)
-   if Secret(refundable) or refundable then Print('Use the native bank confirmation to deposit this refundable item.') return end
+  if BankUtil_IsAccountBankDepositRefundable(ItemLocation:CreateFromBagAndSlot(bag, slot)) then
+   Print('Refundable item: pick it up (A) and place it in the warband bank to get the refund warning.')
+   return
   end
   C_Container.UseContainerItem(bag, slot, nil, selection.bankType, false)
  else
@@ -238,8 +213,8 @@ local function Transfer()
  end
 end
 
--- Restricted snippet "refresh", run on the owner: clears bindings, then rebinds face-left to
--- the hidden button when enabled and not in combat.
+-- Snippet "refresh", run on the owner in the restricted sandbox: clears its bindings,
+-- then binds face-left to the hidden button when enabled and not in combat.
 local refresh = [[
  self:ClearBindings()
  if self:GetAttribute('face-left-enabled') and self:GetAttribute('state-combat') ~= 'combat' then
@@ -247,60 +222,53 @@ local refresh = [[
  end
 ]]
 
---- Builds the secure owner and the hidden click button (once, the first time face-left
---- would be useful). Returns false if the face-left binding name cannot be determined.
+--- Builds the secure owner and the hidden click button.
 local function Create()
- key = GAMEPAD_FACE_LEFT or 'PAD3'
- if Secret(key) or type(key) ~= 'string' then return false end
  owner = CreateFrame('Frame', 'GamepadBankSwapControls', UIParent, 'SecureHandlerStateTemplate')
- owner:SetSize(1, 1)
- owner:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', offscreen, offscreen)
- owner:EnableMouse(false)
  owner:SetAttribute('face-left-key', key)
  owner:SetAttribute('face-left-enabled', false)
  owner:SetAttribute('refresh', refresh)
  owner:SetAttribute('_onstate-combat', [[if newstate == 'combat' then self:ClearBindings() end]])
  RegisterStateDriver(owner, 'combat', '[combat] combat; peaceful')
  click = CreateFrame('Button', 'GamepadBankSwapAction', UIParent, 'SecureHandlerBaseTemplate')
+ -- Invisible 1x1 and off screen, so it is never seen or clicked with the mouse.
  click:SetSize(1, 1)
- click:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', offscreen, offscreen)
+ click:SetPoint('TOPLEFT', UIParent, 'BOTTOMLEFT', -100, -100)
  click:RegisterForClicks('AnyUp')
  click:SetScript('OnClick', Transfer)
- return true
 end
 
--- Footer text shown for each action.
-local labels = {withdraw = 'Withdraw stack', deposit = 'Deposit stack', use = 'Use'}
+-- Bag footer label for each action. Withdraw has none: the bank has no gamepad footer.
+local labels = {deposit = 'Deposit stack', use = 'Use'}
 
 --- Re-evaluates everything: figure out what face-left should do, install or remove the
---- binding if that changed (or another addon stole it), and sync the footer label.
+--- binding if that changed (or another addon took the key), and sync the footer label.
 --- Runs on a 50 ms poll and on a few events. Returns early when no bag or bank is
---- open and there is nothing to restore, so it is nearly free when idle.
+--- open and there is nothing to undo, so it is nearly free when idle.
 local function Update()
- local bags = ContainerFrameCombinedBags
- if not active and not promptOverride and not (bags and bags:IsShown()) and not (BankFrame and BankFrame:IsShown()) then return end
- if Restricted() then return end
+ if not active and not promptOverride and not ContainerFrameCombinedBags:IsShown() and not BankFrame:IsShown() then return end
+ -- In combat the state driver has already dropped the binding; just put the label back.
+ if Restricted() then RestorePrompt() return end
  local selection = Selection()
  local enabled = selection ~= nil
  if not owner then
-  if not enabled or not Create() then RestorePrompt() return end
+  if not enabled then RestorePrompt() return end
+  Create()
  end
- local binding = enabled and GetBindingAction and GetBindingAction(key, true)
- local lost = enabled and GetBindingAction and (Secret(binding) or binding ~= 'CLICK GamepadBankSwapAction:LeftButton')
+ local lost = enabled and GetBindingAction(key, true) ~= 'CLICK GamepadBankSwapAction:LeftButton'
  if enabled ~= active or lost then
   owner:SetAttribute('face-left-enabled', enabled)
   owner:Execute("self:RunAttribute('refresh')")
   active = enabled
  end
- if enabled then
-  ReplacePrompt(selection.frame, key, labels[selection.action] or labels.withdraw)
- else
-  RestorePrompt()
- end
+ local label = enabled and labels[selection.action]
+ if label then ReplacePrompt(label) else RestorePrompt() end
 end
 
+-- WoW only delivers events to frames, so this invisible frame listens for them and
+-- runs the poll. The events release the binding right away (instead of at the next
+-- poll) when a spell starts targeting an item or you die or come back to life.
 local events = CreateFrame('Frame')
--- Release the override right away when a spell starts targeting an item.
 events:RegisterEvent('CURRENT_SPELL_CAST_CHANGED')
 events:RegisterEvent('PLAYER_DEAD')
 events:RegisterEvent('PLAYER_ALIVE')

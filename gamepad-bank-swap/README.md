@@ -6,14 +6,16 @@ under the controller cursor to move it between bag and bank.
 
 - cursor on a bank item: face-left withdraws the stack
 - cursor on a backpack item: face-left deposits the stack into the bank tab type you are viewing
-- the footer's face-left label changes to "Withdraw stack" / "Deposit stack" while it applies
+- while depositing, the bag footer's face-left label changes to "Deposit stack" (the
+  bank has no gamepad footer, so withdrawing shows no label)
 - bonus: away from the bank, a backpack item with an on-use spell that the native
-  Use check rejects (campfires and the like) gets a "Use" action on face-left
+  footer doesn't offer "Use" for gets a "Use" action on face-left
 
-It does nothing on locked items, while holding something on the cursor, while a
-spell is targeting, with merchant/mail/trade/auction windows open, in combat, or
-while dead. Refundable warband-bank items print a message and leave the deposit
-to the native confirmation so you do not lose refund eligibility.
+It does nothing on locked items, with an item or spell on the cursor, while a spell
+is targeting, or in combat. The bonus Use action is also off while dead or while a
+bank, guild bank, merchant, mail, trade, auction or item upgrade window is open.
+Refundable items aren't deposited into the warband bank (that ends the refund);
+pick them up and place them by hand to get Blizzard's refund warning.
 
 No settings, no saved variables, no slash commands.
 
