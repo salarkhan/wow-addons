@@ -10,9 +10,10 @@ covers a chat window that sits up there. It isn't part of Edit Mode and can't
 be dragged.
 
 To move it, open Edit Mode. A blue box labeled **Party Panel** shows where the
-open panel will go. Drag it with the mouse and close Edit Mode. The position is
-saved as a fraction of the screen, shared across Edit Mode layouts and
-characters, and always kept fully on screen.
+open panel will go. Drag it with the mouse; the spot is saved as soon as you drop
+it, separately from Edit Mode's Save/Revert buttons and layouts. It's stored as a
+fraction of the screen, shared across characters, and the open panel is always
+kept fully on screen.
 
 When closed, the panel stays tucked against the left edge as a thin strip (with
 the Gamepad UI's button prompt to open it), but at the same height as the box.
