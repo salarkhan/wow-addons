@@ -1,3 +1,4 @@
+[    0] hide GamepadQuickBarsOptions
 [    0] loaded gamepad-quick-bars
 [    0] event ADDON_LOADED "gamepad-quick-bars"
 [    0] event PLAYER_LOGIN
@@ -15,8 +16,9 @@
 [   50] PRINT |cff88ccffGamepad Quick Bars:|r LT: combat holder ready
 [   50] PRINT |cff88ccffGamepad Quick Bars:|r RT: combat holder ready
 [   50] PRINT |cff88ccffGamepad Quick Bars:|r Combat double-tap: on
-[   50] PRINT |cff88ccffGamepad Quick Bars:|r PADLTRIGGER: physical input unavailable
-[   50] PRINT |cff88ccffGamepad Quick Bars:|r PADRTRIGGER: physical input unavailable
+[   50] PRINT |cff88ccffGamepad Quick Bars:|r Controller state: readable
+[   50] PRINT |cff88ccffGamepad Quick Bars:|r PADLTRIGGER: trigger index unavailable
+[   50] PRINT |cff88ccffGamepad Quick Bars:|r PADRTRIGGER: trigger index unavailable
 == snapshot: triggers not resolvable (t=50 combat=false lockdown=false) ==
 bindings:
 drivers:
@@ -107,7 +109,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -181,7 +183,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -206,16 +208,18 @@ frames:
     @frameref-holder = handle of GamepadQuickBarsCombatPageLTOwner
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = false
+    @wait-for-release = true
     scripts: OnLoad(client)
   GamepadQuickBarsCombatTap2 Frame [SecureHandlerBaseTemplate] shown=true visible=true size=2x2
     @frameref-driver = handle of GamepadQuickBarsCombatTap
     @frameref-holder = handle of GamepadQuickBarsCombatPageRTOwner
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = false
+    @wait-for-release = true
     scripts: OnLoad(client)
   GamepadQuickBarsDisplayLT Frame shown=false visible=false size=220x88 at CENTER>UIParent:BOTTOMLEFT(555,324)
     scripts: OnDragStart OnDragStop OnEnter OnLeave
@@ -437,6 +441,9 @@ frames:
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsOptions Frame shown=false visible=false
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
   <anon top-level Frame 1> Frame shown=true visible=true
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true

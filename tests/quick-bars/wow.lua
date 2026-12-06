@@ -25,6 +25,9 @@
 --     * controller state (C_GamePad.GetDeviceMappedState, IsKeyDown)
 --     * the native gamepad action bar, GamepadMode, the binding manager,
 --       SmartNavigation, Edit Mode, tooltips, cursor and action slots
+--     * the Settings panel's canvas categories, and modelled stand-ins for the
+--       Blizzard templates the Options page is built from (see "Blizzard
+--       templates the Options page is built from" below)
 --
 -- Assumptions about the C side that could not be checked against source
 -- (shared by both versions under test):
@@ -40,6 +43,10 @@
 --   * SecureActionButtonTemplate's OnClick fires its action on key down when
 --     `useOnKeyDown` is set, otherwise on key up (Blizzard's SecureTemplates.lua
 --     is not loaded)
+--   * Slider:SetValue clamps to the range without snapping to the step and fires
+--     OnValueChanged only when the value changes; a mouse drag stops on steps
+--   * the Settings panel hides a displayed canvas only by hiding itself when it
+--     closes (switching categories, which unparents it, is not modelled)
 
 local M = {}
 
@@ -199,7 +206,7 @@ function Region:HarnessLabel() return '<' .. self.kind .. '>' end
 function Region:GetName() return nil end
 function Region:GetParent() return self.parent end
 function Region:IsForbidden() return false end
-function Region:SetAtlas(atlas) self.atlas = atlas end
+function Region:SetAtlas(atlas, useAtlasSize) self.atlas, self.useAtlasSize = atlas, useAtlasSize end
 function Region:GetAtlas() return self.atlas end
 function Region:SetTexture(texture) self.texture = texture end
 function Region:GetTexture() return self.texture end
@@ -217,6 +224,7 @@ function Region:AddMaskTexture() self.masks = self.masks + 1 end
 function Region:SetText(text) self.text = text end
 function Region:GetText() return self.text end
 function Region:SetMaxLines(n) self.maxLines = n end
+function Region:SetJustifyH(justify) self.justifyH = justify end
 function Region:ClearAllPoints() self.points = {} end
 function Region:SetAllPoints(rel) self.points = {ALL = {rel = rel, relPoint = 'ALL', x = 0, y = 0}} end
 function Region:SetPoint(point, a, b, c, d)
@@ -380,6 +388,35 @@ function Frame:Clear() self.cooldownValue = nil end
 -- NineSliceCodeTemplate frames (NineSlicePanelMixin:SetBlendMode).
 function Frame:SetBlendMode(mode) self.blendMode = mode end
 
+-- Reparenting fires OnShow/OnHide when it changes whether the frame is visible
+-- (the Settings panel parents a canvas page to itself while it is displayed).
+function Frame:SetParent(parent)
+ local wasVisible = self:IsVisible()
+ if self.parent then
+  for i, child in ipairs(self.parent.children) do
+   if child == self then table.remove(self.parent.children, i) break end
+  end
+ end
+ self.parent = parent
+ if parent then table.insert(parent.children, self) end
+ local visible = self:IsVisible()
+ if visible ~= wasVisible then PropagateVisibility(self, visible and 'OnShow' or 'OnHide') end
+end
+
+-- Buttons and check buttons.
+function Frame:IsEnabled() return self.enabled ~= false end
+function Frame:SetEnabled(v) self.enabled = v and true or false end
+function Frame:Enable() self.enabled = true end
+function Frame:Disable() self.enabled = false end
+function Frame:SetChecked(v) self.checked = v and true or false end
+function Frame:GetChecked() return self.checked == true end
+--- Button:Click(): nothing if disabled; a check button toggles before its OnClick runs.
+function Frame:Click(button)
+ if not self:IsEnabled() then return end
+ if self.kind == 'CheckButton' then self.checked = not self.checked end
+ self:Fire('OnClick', button or 'LeftButton', false)
+end
+
 for name, fn in pairs(Frame) do
  FrameMethods[name] = function(self, ...)
   local inner = rawget(self, 1)
@@ -390,6 +427,165 @@ end
 
 local function IsFrame(value)
  return type(value) == 'table' and getmetatable(value) == FrameMT
+end
+
+-------------------------------------------------------------------------------
+-- Blizzard templates the Options page is built from. Each builder creates the
+-- parentKey children and the mixin methods the page uses, following the real
+-- XML and Lua (wow-ui-source@forever 1.60.1):
+--   SettingsListElementTemplate,  Blizzard_Settings_Shared/Blizzard_SettingControls.xml
+--   SettingsCheckboxTemplate      and .lua (DefaultTooltipMixin, SettingsCheckboxMixin)
+--   MinimalSliderWithSteppersTemplate  Blizzard_SharedXML/Shared/Slider/MinimalSlider.xml/.lua
+--   UIPanelButtonTemplate         Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml
+-- Children that only decorate (NewFeature labels, stepper textures, the slider's
+-- track and thumb art) are left out.
+--
+-- Dropdowns (SettingsDropdownWithButtonsTemplate) are deliberately not modelled:
+-- opening one shows a Blizzard menu built from addon data, which taints gamepad
+-- navigation's state (see Options.lua), so using one fails with "template not
+-- modelled".
+--
+-- Template code runs at the security of whoever created the frame, as XML OnLoad
+-- does; a function it calls back into is a separate call, so addon callbacks run
+-- as addon code (World:Dispatch).
+-------------------------------------------------------------------------------
+
+-- CallbackRegistryMixin: callbacks run as func(owner, ...); a callback registered
+-- without an owner gets a made-up one.
+local function AddCallbackRegistry(world, frame)
+ frame.callbacks = {}
+ function frame:RegisterCallback(event, func, owner)
+  local list = self.callbacks[event] or {}
+  self.callbacks[event] = list
+  list[#list + 1] = {func = func, owner = owner or #list + 1}
+ end
+ function frame:TriggerEvent(event, ...)
+  for _, callback in ipairs(self.callbacks[event] or {}) do world:Dispatch(callback.func, callback.owner, ...) end
+ end
+end
+
+-- DefaultTooltipMixin (SettingsListElementTemplate's Tooltip, SettingsCheckboxTemplate).
+local function SetTooltipFunc(self, func) self.tooltipFunc = func end
+local function DefaultTooltipOnEnter(self)
+ local world = self.world
+ local tooltip = world.env.SettingsTooltip
+ tooltip:SetOwner(self)
+ if self.tooltipFunc then world:Dispatch(self.tooltipFunc) end
+ tooltip:Show()
+ if self.HoverBackground then self.HoverBackground:Show() end
+end
+local function DefaultTooltipOnLeave(self)
+ self.world.env.SettingsTooltip:Hide()
+ if self.HoverBackground then self.HoverBackground:Hide() end
+end
+
+local function BuildListElement(world, frame)
+ frame.Text = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+ frame.Text:SetJustifyH('LEFT')
+ local tooltip = world:CreateFrame('Frame', nil, frame)
+ tooltip:SetPoint('TOPLEFT')
+ tooltip:SetPoint('BOTTOMRIGHT', frame, 'BOTTOM', -80, 0)
+ tooltip.HoverBackground = tooltip:CreateTexture(nil, 'BACKGROUND')
+ tooltip.HoverBackground:Hide()
+ tooltip.SetTooltipFunc = SetTooltipFunc
+ tooltip:SetScript('OnEnter', DefaultTooltipOnEnter)
+ tooltip:SetScript('OnLeave', DefaultTooltipOnLeave)
+ frame.Tooltip = tooltip
+ function frame:SetTooltipFunc(func) SetTooltipFunc(self.Tooltip, func) end
+end
+
+local function BuildCheckbox(world, frame)
+ frame.checked = false
+ frame.HoverBackground = frame:CreateTexture(nil, 'BACKGROUND')
+ frame.HoverBackground:Hide()
+ frame.SetTooltipFunc = SetTooltipFunc
+ frame:SetScript('OnEnter', DefaultTooltipOnEnter)
+ frame:SetScript('OnLeave', DefaultTooltipOnLeave)
+end
+
+-- MinimalSliderWithSteppersMixin; the Slider child is a client Slider widget,
+-- which clamps to its range and fires OnValueChanged only when the value changes.
+local function BuildSlider(world, frame)
+ AddCallbackRegistry(world, frame)
+ local slider = world:CreateFrame('Slider', nil, frame)
+ slider.min, slider.max, slider.step = 0, 0, 0
+ function slider:SetMinMaxValues(min, max) self.min, self.max = min, max end
+ function slider:GetMinMaxValues() return self.min, self.max end
+ function slider:SetValueStep(step) self.step = step end
+ function slider:GetValueStep() return self.step end
+ function slider:GetValue() return self.value end
+ function slider:SetValue(value, userInput)
+  value = math.max(self.min, math.min(self.max, value))
+  if value == self.value then return end
+  self.value = value
+  self:Fire('OnValueChanged', value, userInput or false)
+ end
+ frame.Slider = slider
+ frame.Back = world:CreateFrame('Button', nil, frame)
+ frame.Forward = world:CreateFrame('Button', nil, frame)
+ frame.LeftText = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+ frame.RightText = frame:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+ frame.Labels = {frame.LeftText, frame.RightText}
+ for _, label in ipairs(frame.Labels) do label:Hide() end
+
+ local function OnStepperClicked(forward)
+  local step = slider:GetValueStep()
+  slider:SetValue(slider:GetValue() + (forward and step or -step))
+ end
+ frame.Back:SetScript('OnClick', function() OnStepperClicked(false) end)
+ frame.Forward:SetScript('OnClick', function() OnStepperClicked(true) end)
+
+ function frame:FormatValue(value)
+  if not self.formatters then return end
+  for labelID, formatter in pairs(self.formatters) do
+   local label = self.Labels[labelID]
+   if label then
+    label:SetText(formatter(value))
+    label:Show()
+   end
+  end
+ end
+ -- SetStepperButtonEnabled: a disabled stepper is also faded to half alpha.
+ function frame:UpdateStepperStates()
+  local value, min, max = slider:GetValue(), slider:GetMinMaxValues()
+  for button, enabled in pairs({[self.Back] = value > min, [self.Forward] = value < max}) do
+   button:SetEnabled(enabled)
+   button:SetAlpha(enabled and 1 or .5)
+  end
+ end
+ function frame:Init(value, min, max, steps, formatters)
+  slider:SetMinMaxValues(min, max)
+  slider:SetValueStep((max - min) / steps)
+  slider:SetValue(value)
+  self.formatters = formatters
+  self:FormatValue(value)
+  self:UpdateStepperStates()
+  slider:SetScript('OnValueChanged', function(_, newValue)
+   self:FormatValue(newValue)
+   self:UpdateStepperStates()
+   self:TriggerEvent('OnValueChanged', newValue)
+  end)
+ end
+ function frame:SetValue(value) slider:SetValue(value) end
+end
+
+local function BuildPanelButton(world, frame)
+ frame.Text = frame:CreateFontString(nil, 'ARTWORK', 'GameFontNormal')
+ function frame:SetText(text) self.Text:SetText(text) end
+ function frame:GetText() return self.Text:GetText() end
+end
+
+--- A tooltip that records its lines and logs them when shown.
+local function AddTooltipLines(world, tooltip, name)
+ tooltip.lines = {}
+ function tooltip:AddLine(text) table.insert(self.lines, text) end
+ local setOwner = tooltip.SetOwner
+ function tooltip:SetOwner(owner, ...)
+  self.lines = {}
+  if setOwner then return setOwner(self, owner, ...) end
+  self.owner = owner
+ end
+ function tooltip:Show() world:Log('%s shows: %s', name, table.concat(self.lines, ' / ')) end
 end
 
 -------------------------------------------------------------------------------
@@ -460,6 +656,7 @@ function World:ApplyTemplate(frame, name)
    if type(fn) == 'string' then fn = self.env[fn] end
    frame.scripts[script] = fn
   end
+  if template.build then template.build(self, frame) end
  end
 end
 
@@ -752,28 +949,129 @@ function World:Slash(text)
  self:Dispatch(self.env.SlashCmdList.GAMEPADQUICKBARS, text)
 end
 
---- Changes a control on the addon's Options page, as the Settings panel does: it
---- calls the proxy setting's setter. `key` is the variable without its prefix.
-function World:SetOption(key, value)
- self:Log('option %s = %s', key, Format(value))
- local setting = self.optionSettings['GAMEPAD_QUICK_BARS_' .. key]
- if not setting then self:Log('option %s does not exist', key) return end
- self:Dispatch(setting.set, value)
+--- The Settings panel opening on the addon's category, as SettingsPanelMixin:
+--- DisplayLayout does for a canvas: the page is parented to the panel's canvas and
+--- shown, then its OnRefresh runs (securecallfunction(CallRefreshOnFrame, frame)).
+function World:OpenOptions()
+ self:Log('open options page')
+ local category = self.optionsCategory
+ if not category then self:Log('no options page is registered') return end
+ local env, frame = self.env, category.frame
+ local canvas = env.SettingsPanel.Container.SettingsCanvas
+ self:Call(true, function()
+  env.SettingsPanel:Show()
+  frame:SetParent(canvas)
+  frame:ClearAllPoints()
+  frame:SetAllPoints(canvas)
+  frame:Show()
+ end)
+ if frame.OnRefresh then self:Dispatch(frame.OnRefresh) end
 end
 
---- What the Options page shows for a control (the proxy setting's getter).
-function World:GetOption(key)
- local setting = self.optionSettings['GAMEPAD_QUICK_BARS_' .. key]
- return setting and setting.get()
+--- Closing the Settings panel (Escape): the page stays parented and shown, but is
+--- no longer visible.
+function World:CloseOptions()
+ self:Log('close options page')
+ self:Call(true, function() self.env.SettingsPanel:Hide() end)
 end
 
---- Clicks a button on the addon's Options page by its button text.
+local optionKinds = {
+ MinimalSliderWithSteppersTemplate = 'slider',
+ SettingsCheckboxTemplate = 'checkbox',
+ UIPanelButtonTemplate = 'button',
+}
+
+--- The Options page's rows, top to bottom: {name, kind, row, control}.
+function World:OptionRows()
+ local rows = {}
+ local page = self.optionsCategory and self.optionsCategory.frame
+ for _, row in ipairs(page and page.children or {}) do
+  if row.template == 'SettingsListElementTemplate' then
+   local control = row.children[#row.children]
+   rows[#rows + 1] = {name = row.Text.text, kind = control and optionKinds[control.template], row = row, control = control}
+  end
+ end
+ return rows
+end
+
+function World:OptionRow(name)
+ for _, entry in ipairs(self:OptionRows()) do
+  if entry.name == name then return entry end
+ end
+ self:Log('option %s does not exist', name)
+end
+
+--- What a row's control shows: a slider's value or a checkbox's state.
+function World:GetOption(name)
+ local entry = self:OptionRow(name)
+ if not entry then return nil end
+ local control = entry.control
+ if entry.kind == 'slider' then return control.Slider.value end
+ if entry.kind == 'checkbox' then return control.checked end
+end
+
+--- The text next to a slider (its formatted value).
+function World:GetOptionText(name)
+ local entry = self:OptionRow(name)
+ return entry and entry.control.RightText.text
+end
+
+--- Changes a control the way a mouse user does: drags a slider (the thumb stops
+--- on steps) or clicks a checkbox to the wanted state.
+function World:SetOption(name, value)
+ self:Log('option %s = %s', name, Format(value))
+ local entry = self:OptionRow(name)
+ if not entry then return end
+ local control = entry.control
+ if entry.kind == 'slider' then
+  local slider = control.Slider
+  local step = slider:GetValueStep()
+  local snapped = slider.min + math.floor((value - slider.min) / step + .5) * step
+  self:Call(true, function() slider:SetValue(snapped, true) end)
+ elseif entry.kind == 'checkbox' then
+  if control:GetChecked() ~= value then control:Click('LeftButton') end
+ else
+  self:Log('option %s cannot be set', name)
+ end
+end
+
+--- Clicks one of a row's parts by its parentKey: a slider's Back/Forward stepper,
+--- or the label (Tooltip), which toggles a checkbox.
+function World:ClickOptionPart(name, key)
+ self:Log('click option %s %s', name, key)
+ local entry = self:OptionRow(name)
+ if not entry then return end
+ if key == 'Tooltip' then
+  entry.row.Tooltip:Fire('OnMouseUp', 'LeftButton')
+ else
+  entry.control[key]:Click('LeftButton')
+ end
+end
+
+--- Clicks a push button on the Options page (a row's button or Defaults) by its text.
 function World:ClickOption(buttonText)
  self:Log('click option %s', buttonText)
- for _, control in ipairs(self.optionsPage and self.optionsPage.controls or {}) do
-  if control.kind == 'button' and control.buttonText == buttonText then return self:Dispatch(control.click) end
+ local function Find(frame)
+  for _, child in ipairs(frame.children) do
+   if child.template == 'UIPanelButtonTemplate' and child:GetText() == buttonText then return child end
+   local found = Find(child)
+   if found then return found end
+  end
  end
+ local page = self.optionsCategory and self.optionsCategory.frame
+ local button = page and Find(page)
+ if button then return button:Click('LeftButton') end
  self:Log('option button %s does not exist', buttonText)
+end
+
+--- Moves the mouse onto a row's label (part 'Tooltip') or control, then off it.
+function World:HoverOption(name, part)
+ self:Log('hover option %s %s', name, part)
+ local entry = self:OptionRow(name)
+ if not entry then return end
+ local frame = part == 'Tooltip' and entry.row.Tooltip or entry.control
+ frame:Fire('OnEnter')
+ frame:Fire('OnLeave')
 end
 
 function World:SetPage(page)
@@ -842,6 +1140,10 @@ function World:DumpFrame(frame, indent, out)
  if frame.alpha ~= 1 then parts[#parts + 1] = 'alpha=' .. Number(frame.alpha) end
  if frame.scale ~= 1 then parts[#parts + 1] = 'scale=' .. Number(frame.scale) end
  if frame.mouse then parts[#parts + 1] = 'mouse' end
+ if frame.enabled == false then parts[#parts + 1] = 'disabled' end
+ if frame.checked ~= nil then parts[#parts + 1] = 'checked=' .. tostring(frame.checked) end
+ if frame.value ~= nil then parts[#parts + 1] = 'value=' .. Number(frame.value) end
+ if self.navIgnored[frame] then parts[#parts + 1] = 'nav-ignored' end
  if frame.width ~= 0 or frame.height ~= 0 then parts[#parts + 1] = ('size=%sx%s'):format(Number(frame.width), Number(frame.height)) end
  if next(frame.points) then parts[#parts + 1] = 'at ' .. FormatPoints(frame.points) end
  if frame.cooldownValue ~= nil then parts[#parts + 1] = 'cooldown=' .. Format(frame.cooldownValue) end
@@ -1103,6 +1405,33 @@ function World:BuildNative(options)
  function tooltip:Hide() if self.owner then world:Log('tooltip hidden') end self.owner = nil end
  function tooltip:SetAction(slot) world:Log('tooltip shows action slot %s', Format(slot)) return true end
  env.GameTooltip = tooltip
+ -- The Settings panel's own tooltip (Blizzard_Settings_Shared/Blizzard_SettingsPanel.xml).
+ local settingsTooltip = {owner = nil}
+ function settingsTooltip:Hide() self.owner = nil end
+ AddTooltipLines(world, settingsTooltip, 'SettingsTooltip')
+ env.SettingsTooltip = settingsTooltip
+
+ -- Blizzard_GamepadSmartNavigation/Utility.lua: these setters go through
+ -- SecureHelper, which addon code may call out of combat; in combat the call is blocked.
+ local function NavSetter(name, apply)
+  env[name] = function(frame, ...)
+   if world.lockdown and not world.secure then world:Log('BLOCKED %s on %s', name, frame:HarnessLabel()) return end
+   apply(frame, ...)
+  end
+ end
+ NavSetter('SmartNavigation_MarkFrameIgnored', function(frame) world.navIgnored[frame] = true end)
+ -- SmartNavigation:RefreshButtonGroups is a SecureHelper:WrapFunction.
+ function nav:RefreshButtonGroups()
+  if world.lockdown and not world.secure then world:Log('BLOCKED SmartNavigation:RefreshButtonGroups') return end
+  world:Log('smart navigation refreshed')
+ end
+
+ -- The Settings panel: a canvas category's frame is parented to the panel's
+ -- canvas while it is the displayed category (SettingsPanelMixin:DisplayLayout).
+ local panel = self:NativeFrame('Frame', 'SettingsPanel', UIParent)
+ panel.shown = false
+ panel.Container = self:NativeFrame('Frame', nil, panel)
+ panel.Container.SettingsCanvas = self:NativeFrame('Frame', nil, panel.Container)
  env.GameTooltip_SetDefaultAnchor = function(tt, owner) tt.owner = owner end
 end
 
@@ -1122,6 +1451,11 @@ function World:BuildAPI()
   GetCVar = function(name) return world.cvars[name] end,
   GetCVarBool = function(name) return world.cvars[name] == '1' end,
  }
+ -- Blizzard_SharedXML/Shared/GamepadConstants.lua (loads before any addon).
+ env.GAMEPAD_FACE_RIGHT, env.GAMEPAD_FACE_BOTTOM, env.GAMEPAD_FACE_LEFT, env.GAMEPAD_FACE_TOP = 'PAD2', 'PAD1', 'PAD3', 'PAD4'
+ env.GAMEPAD_DPAD_RIGHT, env.GAMEPAD_DPAD_BOTTOM, env.GAMEPAD_DPAD_LEFT, env.GAMEPAD_DPAD_TOP = 'PADDRIGHT', 'PADDDOWN', 'PADDLEFT', 'PADDUP'
+ env.GAMEPAD_SHOULDER_LEFT, env.GAMEPAD_SHOULDER_RIGHT = 'PADLSHOULDER', 'PADRSHOULDER'
+ env.GAMEPAD_TRIGGER_LEFT, env.GAMEPAD_TRIGGER_RIGHT = 'PADLTRIGGER', 'PADRTRIGGER'
  env.C_GamePad = {
   ButtonBindingToIndex = function(key)
    if world.hiddenButtons[key] then return nil end
@@ -1182,60 +1516,36 @@ function World:BuildAPI()
   if not copy then world.actions[slot] = nil end
   world:FireEvent('ACTIONBAR_SLOT_CHANGED', slot)
  end
- -- Settings: the client setting reader Display.lua uses, plus the part of Blizzard's
- -- Settings API (Blizzard_Settings_Shared/Blizzard_Settings.lua) that Options.lua
- -- registers its page with. The page is recorded in world.optionsPage; scenarios
- -- drive it with SetOption/ClickOption, the way the panel calls a proxy's setter.
- local function AddControl(category, control)
-  table.insert(category.controls, control)
-  return control
- end
+ -- Settings: the client setting reader Display.lua uses, plus the canvas
+ -- registration Options.lua uses (Blizzard_Settings_Shared/Blizzard_Settings.lua).
+ -- The category is recorded in world.optionsCategory; World:OpenOptions shows it.
  env.Settings = {
   GetValue = function(name) return world.clientSettings[name] end,
-  VarType = {Boolean = 'boolean', String = 'string', Number = 'number'},
-  RegisterVerticalLayoutCategory = function(name)
-   local category = {name = name, controls = {}, registered = false}
-   local layout = {AddInitializer = function(_, initializer) AddControl(category, initializer) end}
-   return category, layout
-  end,
-  RegisterProxySetting = function(category, variable, varType, name, default, get, set)
-   -- Blizzard_Setting.lua ErrorIfInvalidSettingArguments
-   assert(type(variable) == 'string' and type(name) == 'string', 'setting needs a variable and a name')
-   assert(type(default) == varType, ('default for %s is a %s, not a %s'):format(variable, type(default), varType))
-   local setting = {category = category, variable = variable, varType = varType, name = name, default = default, get = get, set = set}
-   world.optionSettings[variable] = setting
-   return setting
-  end,
-  CreateSliderOptions = function(min, max, step)
-   return {min = min, max = max, step = step, SetLabelFormatter = function(self, _, format) self.format = format end}
-  end,
-  CreateSlider = function(category, setting, options, tooltip)
-   assert(setting.varType == 'number', 'a slider needs a number setting')
-   return AddControl(category, {kind = 'slider', setting = setting, options = options, tooltip = tooltip})
-  end,
-  CreateDropdown = function(category, setting, options, tooltip)
-   return AddControl(category, {kind = 'dropdown', setting = setting, options = options, tooltip = tooltip})
-  end,
-  CreateCheckbox = function(category, setting, tooltip)
-   assert(setting.varType == 'boolean', 'a checkbox needs a boolean setting')
-   return AddControl(category, {kind = 'checkbox', setting = setting, tooltip = tooltip})
-  end,
-  CreateControlTextContainer = function()
-   local container = {data = {}}
-   function container:Add(value, label, tooltip) table.insert(self.data, {value = value, label = label, tooltip = tooltip}) end
-   function container:GetData() return self.data end
-   return container
+  RegisterCanvasLayoutCategory = function(frame, name)
+   assert(IsFrame(frame), 'a canvas category needs a frame')
+   return {name = name, frame = frame, registered = false}
   end,
   RegisterAddOnCategory = function(category)
    category.registered = true
-   world.optionsPage = category
+   world.optionsCategory = category
   end,
  }
- env.CreateSettingsButtonInitializer = function(name, buttonText, buttonClick, tooltip, addSearchTags)
-  assert(addSearchTags ~= nil, 'addSearchTags is required')
-  return {kind = 'button', name = name, buttonText = buttonText, click = buttonClick, tooltip = tooltip}
+ -- Blizzard_SharedXML/Shared/Slider/MinimalSlider.lua
+ env.MinimalSliderWithSteppersMixin = {
+  Label = {Left = 1, Right = 2, Top = 3, Min = 4, Max = 5},
+  Event = {OnValueChanged = 'OnValueChanged', OnInteractStart = 'OnInteractStart', OnInteractEnd = 'OnInteractEnd'},
+ }
+ env.CreateMinimalSliderFormatter = function(_, value)
+  if value == nil then return function(v) return v end end
+  if type(value) == 'function' then return value end
+  return function() return value end
  end
- env.MinimalSliderWithSteppersMixin = {Label = {Left = 1, Right = 2, Top = 3, Min = 4, Max = 5}}
+ -- Blizzard_SharedXML/SharedTooltipTemplates.lua: each adds one line.
+ local function AddLine(tooltip, text) tooltip:AddLine(text) end
+ env.GameTooltip_AddHighlightLine, env.GameTooltip_AddNormalLine = AddLine, AddLine
+ env.PlaySound = function() end
+ env.SOUNDKIT = {IG_MAINMENU_OPTION_CHECKBOX_ON = 856, IG_MAINMENU_OPTION_CHECKBOX_OFF = 857}
+ env.SETTINGS_DEFAULTS = 'Defaults'
  -- Blizzard_SharedXML/EventUtil.lua: runs now if the addon is loaded, else on its ADDON_LOADED.
  env.EventUtil = {ContinueOnAddOnLoaded = function(name, callback)
   if world.loadedAddons[name] then return callback() end
@@ -1330,6 +1640,10 @@ function M.New(options)
    SecureActionButtonTemplate = {protected = true, scripts = {OnClick = SecureActionButtonOnClick}},
    CooldownFrameTemplate = {scripts = {}},
    NineSliceCodeTemplate = {scripts = {}},
+   SettingsListElementTemplate = {scripts = {}, build = BuildListElement},
+   SettingsCheckboxTemplate = {width = 30, height = 29, scripts = {}, build = BuildCheckbox},
+   MinimalSliderWithSteppersTemplate = {scripts = {}, build = BuildSlider},
+   UIPanelButtonTemplate = {scripts = {}, build = BuildPanelButton},
   },
   combat = false, lockdown = false, keys = {}, pressed = {},
   conditions = {dead = false, vehicleui = false, overridebar = false, possessbar = false, petbattle = false},
@@ -1337,7 +1651,8 @@ function M.New(options)
   overrides = {}, bindings = {}, seq = 0, drivers = {},
   actions = {}, page = 1, coreBindingsOnly = true, keyboardFocus = nil, cursor = nil,
   clientSettings = {lockActionBars = false}, modifiedClick = false,
-  optionSettings = {}, optionsPage = nil, loadedAddons = {}, addonLoadedCallbacks = {},
+  optionsCategory = nil, loadedAddons = {}, addonLoadedCallbacks = {},
+  navIgnored = {},
   hiddenButtons = options.hiddenButtons or {},
  }, World)
 

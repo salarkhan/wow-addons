@@ -7,6 +7,11 @@ local ADDON, ns = ...
 -- Public API (ns.settings): db, Get, Visibility, TapWindow, CombatTap, Opacity,
 -- Scale, Position, SetTapWindow, SetVisibility, SetCombatTap, SetOpacity, SetScale,
 -- ResetPositions, SavePosition.
+--
+-- "Saved variables" are globals listed in the .toc (## SavedVariables) that WoW
+-- writes to disk on logout and loads back just before this addon's ADDON_LOADED
+-- event. Anything can end up in them (old versions, hand edits), so every getter
+-- validates and clamps what it reads, and every setter clamps what it stores.
 
 local settings = {}
 ns.settings = settings
@@ -21,25 +26,24 @@ local defaults = {
  positions = {},             -- [side name] = {x = fraction of screen width, y = fraction of screen height}
 }
 
---- Deep copy. Used so each saved DB gets its own copy of nested default tables
---- (like `positions`) instead of sharing the one in `defaults`.
----@param value any
----@return any
-local function Copy(value)
- if type(value) ~= 'table' then return value end
- local result = {}
- for key, v in pairs(value) do result[key] = Copy(v) end
- return result
+-- Allowed ranges for the number settings.
+local opacityMin, opacityMax = 0, 1
+local scaleMin, scaleMax = .5, 2
+
+--- `value` clamped to [min, max], or `default` if it isn't a real number (NaN included).
+local function Clamp(value, min, max, default)
+ if type(value) ~= 'number' or value ~= value then return default end
+ return math.max(min, math.min(max, value))
 end
 
 --- Creates/repairs `GamepadQuickBarsDB`: adds any missing defaults and makes sure
---- `positions` is a table, then exposes it as settings.db. Called once, after our
---- saved variables have been loaded from disk.
+--- `positions` is a table of its own, then exposes it as settings.db. Called once,
+--- after our saved variables have been loaded from disk.
 local function InitializeDatabase()
  if type(GamepadQuickBarsDB) ~= 'table' then GamepadQuickBarsDB = {} end
  local db = GamepadQuickBarsDB
  for key, value in pairs(defaults) do
-  if db[key] == nil then db[key] = Copy(value) end
+  if db[key] == nil and key ~= 'positions' then db[key] = value end
  end
  if type(db.positions) ~= 'table' then db.positions = {} end
  settings.db = db
@@ -73,9 +77,7 @@ end
 --- Double-tap window in ms, clamped to [ns.tapMin, ns.tapMax] and rounded to 10.
 ---@return number
 function settings.TapWindow()
- local value = settings.Get().tapWindow
- if type(value) ~= 'number' or value ~= value then return ns.tapDefault end
- return math.floor(math.max(ns.tapMin, math.min(ns.tapMax, value)) / 10 + .5) * 10
+ return math.floor(Clamp(settings.Get().tapWindow, ns.tapMin, ns.tapMax, ns.tapDefault) / 10 + .5) * 10
 end
 
 --- Whether the combat double-tap setting is on (it defaults to on).
@@ -84,15 +86,16 @@ function settings.CombatTap()
  return settings.Get().combatTap ~= false
 end
 
---- Alpha of a flyout that is shown but not active.
+--- Alpha of a flyout that is shown but not active, 0-1.
 ---@return number
 function settings.Opacity()
- return settings.Get().opacity or 1
+ return Clamp(settings.Get().opacity, opacityMin, opacityMax, 1)
 end
 
+--- Flyout size multiplier, 0.5-2.
 ---@return number
 function settings.Scale()
- return settings.Get().scale or 1
+ return Clamp(settings.Get().scale, scaleMin, scaleMax, 1)
 end
 
 --- The saved position for a side as fractions of the screen, or nothing if there
@@ -106,10 +109,10 @@ function settings.Position(name)
  if type(pos) == 'table' and type(pos.x) == 'number' and type(pos.y) == 'number' then return pos.x, pos.y end
 end
 
---- Stores the tap window rounded to 10 ms. Callers clamp it first.
+--- Stores the tap window, clamped and rounded to 10 ms.
 ---@param ms number
 function settings.SetTapWindow(ms)
- settings.db.tapWindow = math.floor(ms / 10 + .5) * 10
+ settings.db.tapWindow = math.floor(Clamp(ms, ns.tapMin, ns.tapMax, ns.tapDefault) / 10 + .5) * 10
 end
 
 --- Accepts 'held' or 'always' (any case); anything else is ignored.
@@ -124,14 +127,14 @@ function settings.SetCombatTap(enabled)
  settings.db.combatTap = enabled
 end
 
----@param value number
+---@param value number  clamped to 0-1
 function settings.SetOpacity(value)
- settings.db.opacity = value
+ settings.db.opacity = Clamp(value, opacityMin, opacityMax, 1)
 end
 
----@param value number
+---@param value number  clamped to 0.5-2
 function settings.SetScale(value)
- settings.db.scale = value
+ settings.db.scale = Clamp(value, scaleMin, scaleMax, 1)
 end
 
 --- Forgets every saved flyout position.
@@ -148,7 +151,6 @@ end
 function settings.SavePosition(name, x, y)
  local db = settings.db
  if not db then return false end
- db.positions = db.positions or {}
  db.positions[name] = {x = x, y = y}
  return true
 end

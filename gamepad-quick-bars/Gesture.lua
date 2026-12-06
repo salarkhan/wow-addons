@@ -7,12 +7,13 @@ local _, ns = ...
 -- (one is normal addon code, the other runs in the restricted environment), and
 -- they are not identical:
 --   * this one measures time in seconds from GetTime(); the secure one counts
---     state driver clock ticks (~50 ms each) and only counts down on clock ticks;
+--     state driver clock ticks (~50 ms each, plus extra ticks on the events listed
+--     in SecureStateDriver.lua) and only counts down on clock ticks;
 --   * this one stops on both triggers held, a shoulder button, keyboard focus, a
 --     menu (native.UIBlocked) or the wrong native page/action bar; the secure one only
 --     knows "opposite trigger or a shoulder button is down", because the
---     restricted environment cannot see native UI state. Flyout.lua arms the
---     secure path out of combat to make up for that.
+--     restricted environment cannot see native UI state. So in combat a double tap
+--     opens Page 3 even if the native bar was paged to 3 or 4 mid-fight.
 -- Change one, check the other.
 --
 -- Each tick it reads whether LT/RT are down. A "tap" is a press-and-release within
@@ -64,8 +65,8 @@ local function Context()
  if InCombatLockdown() or state.unlocked or native.UIBlocked() then return end
  local focus = GetCurrentKeyBoardFocus()
  if not safe(focus) or focus then return end
- local lb = IsKeyDown(GAMEPAD_SHOULDER_LEFT or 'PADLSHOULDER')
- local rb = IsKeyDown(GAMEPAD_SHOULDER_RIGHT or 'PADRSHOULDER')
+ local lb = IsKeyDown(GAMEPAD_SHOULDER_LEFT)
+ local rb = IsKeyDown(GAMEPAD_SHOULDER_RIGHT)
  if not safe(lb) or not safe(rb) or lb or rb then return end
  local page, current = native.Page()
  if ns.IsFlyoutSourcePage(current) then return page end

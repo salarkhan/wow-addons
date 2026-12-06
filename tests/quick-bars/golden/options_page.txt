@@ -1,3 +1,4 @@
+[    0] hide GamepadQuickBarsOptions
 [    0] loaded gamepad-quick-bars
 [    0] event ADDON_LOADED "gamepad-quick-bars"
 [    0] event PLAYER_LOGIN
@@ -7,27 +8,18 @@
 [    0] hide GamepadQuickBarsCombatPageRTOwner
 [    0] register driver GamepadQuickBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] hide GamepadQuickBarsDisplayRT
-[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] event PLAYER_ENTERING_WORLD true false
-[   50] ok: the page is registered under Options > AddOns
-[   50] ok: controls: tap, show, combat, opacity, size, reset
+[   50] ok: the page is registered under Options > AddOns as a canvas category
+[   50] ok: nothing is built until the page is first shown
+[   50] open options page
+[   50] show GamepadQuickBarsOptions
+[   50] smart navigation refreshed
+[   50] ok: rows: tap speed, always show, combat, opacity, size, reset (no dropdowns)
 [   50] ok: the page shows the defaults
-[   50] ok: the show dropdown offers held and always
-[   50] option TAP_WINDOW = 333
-[   50] ok: tap speed is rounded to 10 ms and handed to the combat sampler
-[   50] option TAP_WINDOW = 9999
-[   50] ok: tap speed is clamped to 400 ms
-[   50] option TAP_WINDOW = 280
-[   50] option VISIBILITY = "always"
-[   50] show GamepadQuickBarsDisplayLT
-[   50] show GamepadQuickBarsDisplayRT
-[   50] ok: always shows both extra bars
-[   50] option OPACITY = 0.4
-[   50] ok: idle opacity applies to a shown, idle extra bar
-[   50] option SCALE = 1.27
-[   50] ok: size snaps to 5% steps and resizes the extra bars
-== snapshot: always, 40% idle, 125% (t=50 combat=false lockdown=false) ==
+[   50] ok: gamepad: a slider is reached through its steppers, not its label or thumb
+== snapshot: page open (t=50 combat=false lockdown=false) ==
 bindings:
 drivers:
   GamepadQuickBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
@@ -44,11 +36,11 @@ native:
   cursor = nil
 saved variables:
   combatTap = true
-  opacity = 0.4
+  opacity = 1
   positions:
-  scale = 1.25
+  scale = 1
   tapWindow = 280
-  visibility = "always"
+  visibility = "held"
 frames:
   GamepadQuickBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageLTOwner:ALL(0,0)
     @action = 301
@@ -118,7 +110,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -192,7 +184,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -219,7 +211,7 @@ frames:
     @opposite-index = 8
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 7
     scripts: OnLoad(client)
@@ -229,7 +221,531 @@ frames:
     @opposite-index = 7
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
+    @sample-trigger = true
+    @trigger-index = 8
+    scripts: OnLoad(client)
+  GamepadQuickBarsDisplayLT Frame shown=false visible=false size=220x88 at CENTER>UIParent:BOTTOMLEFT(555,324)
+    scripts: OnDragStart OnDragStop OnEnter OnLeave
+    - Texture BACKGROUND hidden alpha=0.375 atlas=gamepad-actionbar-focus-bg-section size=512x160 at CENTER>parent:CENTER(0,-7)
+      <GamepadQuickBarsDisplayLT child 1 Frame> Frame [NineSliceCodeTemplate] shown=false visible=false at ALL>parent:ALL(0,0)
+        - FontString OVERLAY hidden text="LT Page 3" at CENTER>parent:CENTER(0,-7)
+          <<GamepadQuickBarsDisplayLT child 1 Frame> child 1 Frame> Frame [NineSliceCodeTemplate] shown=false visible=false alpha=0.4 at ALL>parent:ALL(0,0)
+      <GamepadQuickBarsDisplayLT child 2 Frame> Frame shown=true visible=false mouse size=32x32 at CENTER>GamepadQuickBarsDisplayLT:CENTER(-92,-7)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-leftBar-slot1 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-left-1" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=SquareMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=UI-HUD-ActionBar-IconFrame-Border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayLT child 2 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayLT child 2 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayLT child 3 Frame> Frame shown=true visible=false mouse size=32x32 at CENTER>GamepadQuickBarsDisplayLT:CENTER(-58,10)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-leftBar-slot2 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-left-2" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=SquareMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=UI-HUD-ActionBar-IconFrame-Border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayLT child 3 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayLT child 3 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="Macro" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayLT child 4 Frame> Frame shown=true visible=false mouse size=32x32 at CENTER>GamepadQuickBarsDisplayLT:CENTER(-24,-7)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-leftBar-slot3 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-left-3" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=SquareMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=UI-HUD-ActionBar-IconFrame-Border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text=5 at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayLT child 4 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayLT child 4 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayLT child 5 Frame> Frame shown=true visible=false mouse size=32x32 at CENTER>GamepadQuickBarsDisplayLT:CENTER(-58,-24)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-leftBar-slot4 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-left-4" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=SquareMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=UI-HUD-ActionBar-IconFrame-Border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayLT child 5 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayLT child 5 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayLT child 6 Frame> Frame shown=true visible=false mouse size=30x30 at CENTER>GamepadQuickBarsDisplayLT:CENTER(25,-7)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-leftBar-slot5 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-left-5" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=CircleMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-iconframe-border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayLT child 6 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayLT child 6 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayLT child 7 Frame> Frame shown=true visible=false mouse size=30x30 at CENTER>GamepadQuickBarsDisplayLT:CENTER(55,11)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-leftBar-slot6 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-left-6" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=CircleMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-iconframe-border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayLT child 7 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayLT child 7 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayLT child 8 Frame> Frame shown=true visible=false mouse size=30x30 at CENTER>GamepadQuickBarsDisplayLT:CENTER(85,-7)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-leftBar-slot7 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-left-7" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=CircleMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-iconframe-border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayLT child 8 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayLT child 8 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayLT child 9 Frame> Frame shown=true visible=false mouse size=30x30 at CENTER>GamepadQuickBarsDisplayLT:CENTER(55,-25)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-leftBar-slot8 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-left-8" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=CircleMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-iconframe-border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayLT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayLT child 9 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsDisplayRT Frame shown=false visible=false size=220x88 at CENTER>UIParent:BOTTOMLEFT(1045,324)
+    scripts: OnDragStart OnDragStop OnEnter OnLeave
+    - Texture BACKGROUND hidden alpha=0.375 atlas=gamepad-actionbar-focus-bg-section size=512x160 at CENTER>parent:CENTER(0,-7)
+      <GamepadQuickBarsDisplayRT child 1 Frame> Frame [NineSliceCodeTemplate] shown=false visible=false at ALL>parent:ALL(0,0)
+        - FontString OVERLAY hidden text="RT Page 3" at CENTER>parent:CENTER(0,-7)
+          <<GamepadQuickBarsDisplayRT child 1 Frame> child 1 Frame> Frame [NineSliceCodeTemplate] shown=false visible=false alpha=0.4 at ALL>parent:ALL(0,0)
+      <GamepadQuickBarsDisplayRT child 2 Frame> Frame shown=true visible=false mouse size=32x32 at CENTER>GamepadQuickBarsDisplayRT:CENTER(-92,-7)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-rightBar-slot1 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-right-1" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=SquareMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=UI-HUD-ActionBar-IconFrame-Border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayRT child 2 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayRT child 2 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayRT child 3 Frame> Frame shown=true visible=false mouse size=32x32 at CENTER>GamepadQuickBarsDisplayRT:CENTER(-58,10)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-rightBar-slot2 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-right-2" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=SquareMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=UI-HUD-ActionBar-IconFrame-Border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayRT child 3 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayRT child 3 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayRT child 4 Frame> Frame shown=true visible=false mouse size=32x32 at CENTER>GamepadQuickBarsDisplayRT:CENTER(-24,-7)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-rightBar-slot3 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-right-3" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=SquareMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=UI-HUD-ActionBar-IconFrame-Border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayRT child 4 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayRT child 4 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayRT child 5 Frame> Frame shown=true visible=false mouse size=32x32 at CENTER>GamepadQuickBarsDisplayRT:CENTER(-58,-24)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-squareslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-rightBar-slot4 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-right-4" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=SquareMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=UI-HUD-ActionBar-IconFrame-Border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-squareslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-squareglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayRT child 5 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayRT child 5 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayRT child 6 Frame> Frame shown=true visible=false mouse size=30x30 at CENTER>GamepadQuickBarsDisplayRT:CENTER(25,-7)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-rightBar-slot5 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-right-5" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=CircleMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-iconframe-border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayRT child 6 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayRT child 6 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayRT child 7 Frame> Frame shown=true visible=false mouse size=30x30 at CENTER>GamepadQuickBarsDisplayRT:CENTER(55,11)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-rightBar-slot6 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-right-6" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=CircleMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-iconframe-border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayRT child 7 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayRT child 7 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayRT child 8 Frame> Frame shown=true visible=false mouse size=30x30 at CENTER>GamepadQuickBarsDisplayRT:CENTER(85,-7)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-rightBar-slot7 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-right-7" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=CircleMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-iconframe-border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayRT child 8 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayRT child 8 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+      <GamepadQuickBarsDisplayRT child 9 Frame> Frame shown=true visible=false mouse size=30x30 at CENTER>GamepadQuickBarsDisplayRT:CENTER(55,-25)
+        scripts: OnDragStart OnEnter OnHide OnLeave OnReceiveDrag
+        - Texture BACKGROUND atlas=gamepad-actionbar-circleslot-dropshadow at ALL>parent:ALL(0,0)
+        - Texture BACKGROUND hidden atlas=native-rightBar-slot8 at ALL>parent:ALL(0,0)
+        - Texture ARTWORK texture="icon-right-8" masks=1 at ALL>parent:ALL(0,0)
+        - MaskTexture atlas=CircleMask at BOTTOMRIGHT>parent:BOTTOMRIGHT(-3,3) TOPLEFT>parent:TOPLEFT(3,-3)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-iconframe-border at ALL>parent:ALL(0,0)
+        - Texture OVERLAY atlas=gamepad-actionbar-circleslot-border-normal at ALL>parent:ALL(0,0)
+        - Texture OVERLAY hidden atlas=gamepad-actionbar-fx-circglw at BOTTOMRIGHT>parent:BOTTOMRIGHT(4,-4) TOPLEFT>parent:TOPLEFT(-4,4)
+        - FontString OVERLAY text="" at BOTTOMRIGHT>parent:BOTTOMRIGHT(-2,2)
+          <<GamepadQuickBarsDisplayRT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
+          <<GamepadQuickBarsDisplayRT child 9 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
+            - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsOptions Frame shown=true visible=true at ALL><<SettingsPanel child 1 Frame> child 1 Frame>:ALL(0,0)
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
+    - FontString ARTWORK text="Gamepad Quick Bars" at TOPLEFT>parent:TOPLEFT(7,-22)
+    - Texture ARTWORK atlas=Options_HorizontalDivider at TOP>parent:TOP(0,-50)
+      <GamepadQuickBarsOptions child 1 Button> Button [UIPanelButtonTemplate] shown=true visible=true size=96x22 at TOPRIGHT>parent:TOPRIGHT(-36,-16)
+        scripts: OnClick
+        - FontString ARTWORK text="Defaults"
+      <GamepadQuickBarsOptions child 2 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-62) TOPRIGHT>parent:TOPRIGHT(-20,-62)
+        - FontString OVERLAY text="Double-tap speed" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 2 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 2 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 2 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 2 Frame> child 2 Frame> Frame [MinimalSliderWithSteppersTemplate] shown=true visible=true size=250x0 at LEFT><GamepadQuickBarsOptions child 2 Frame>:CENTER(-80,3)
+            - FontString OVERLAY hidden
+            - FontString OVERLAY text="280 ms"
+              <<<GamepadQuickBarsOptions child 2 Frame> child 2 Frame> child 1 Slider> Slider shown=true visible=true value=280 nav-ignored
+                scripts: OnValueChanged(client)
+              <<<GamepadQuickBarsOptions child 2 Frame> child 2 Frame> child 2 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+              <<<GamepadQuickBarsOptions child 2 Frame> child 2 Frame> child 3 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+      <GamepadQuickBarsOptions child 3 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-97) TOPRIGHT>parent:TOPRIGHT(-20,-97)
+        - FontString OVERLAY text="Always show the extra bars" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 3 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 3 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 3 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client) OnMouseUp
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 3 Frame> child 2 CheckButton> CheckButton [SettingsCheckboxTemplate] shown=true visible=true checked=false size=30x29 at LEFT><GamepadQuickBarsOptions child 3 Frame>:CENTER(-80,0)
+            scripts: OnClick OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+      <GamepadQuickBarsOptions child 4 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-132) TOPRIGHT>parent:TOPRIGHT(-20,-132)
+        - FontString OVERLAY text="Double tap in combat" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 4 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 4 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 4 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client) OnMouseUp
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 4 Frame> child 2 CheckButton> CheckButton [SettingsCheckboxTemplate] shown=true visible=true checked=true size=30x29 at LEFT><GamepadQuickBarsOptions child 4 Frame>:CENTER(-80,0)
+            scripts: OnClick OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+      <GamepadQuickBarsOptions child 5 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-167) TOPRIGHT>parent:TOPRIGHT(-20,-167)
+        - FontString OVERLAY text="Idle opacity" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 5 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 5 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 5 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 5 Frame> child 2 Frame> Frame [MinimalSliderWithSteppersTemplate] shown=true visible=true size=250x0 at LEFT><GamepadQuickBarsOptions child 5 Frame>:CENTER(-80,3)
+            - FontString OVERLAY hidden
+            - FontString OVERLAY text="100%"
+              <<<GamepadQuickBarsOptions child 5 Frame> child 2 Frame> child 1 Slider> Slider shown=true visible=true value=1 nav-ignored
+                scripts: OnValueChanged(client)
+              <<<GamepadQuickBarsOptions child 5 Frame> child 2 Frame> child 2 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+              <<<GamepadQuickBarsOptions child 5 Frame> child 2 Frame> child 3 Button> Button shown=true visible=true alpha=0.5 disabled
+                scripts: OnClick(client)
+      <GamepadQuickBarsOptions child 6 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-202) TOPRIGHT>parent:TOPRIGHT(-20,-202)
+        - FontString OVERLAY text="Size" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 6 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 6 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 6 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 6 Frame> child 2 Frame> Frame [MinimalSliderWithSteppersTemplate] shown=true visible=true size=250x0 at LEFT><GamepadQuickBarsOptions child 6 Frame>:CENTER(-80,3)
+            - FontString OVERLAY hidden
+            - FontString OVERLAY text="100%"
+              <<<GamepadQuickBarsOptions child 6 Frame> child 2 Frame> child 1 Slider> Slider shown=true visible=true value=1 nav-ignored
+                scripts: OnValueChanged(client)
+              <<<GamepadQuickBarsOptions child 6 Frame> child 2 Frame> child 2 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+              <<<GamepadQuickBarsOptions child 6 Frame> child 2 Frame> child 3 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+      <GamepadQuickBarsOptions child 7 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-237) TOPRIGHT>parent:TOPRIGHT(-20,-237)
+        - FontString OVERLAY text="Positions" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 7 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 7 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 7 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 7 Frame> child 2 Button> Button [UIPanelButtonTemplate] shown=true visible=true size=200x0 at LEFT><GamepadQuickBarsOptions child 7 Frame>:CENTER(-40,0)
+            scripts: OnClick
+            - FontString ARTWORK text="Reset positions"
+  <anon top-level Frame 1> Frame shown=true visible=true
+    scripts: OnEvent
+  <anon top-level Frame 2> Frame shown=true visible=true
+    scripts: OnEvent OnUpdate
+    events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
+[   50] hover option Always show the extra bars Tooltip
+[   50] SettingsTooltip shows: Always show the extra bars / Keep both extra bars on screen, not only while you hold the trigger after a double tap. Handy for dragging spells onto them. With the Compact action bar layout they only show while held.
+[   50] hover option Double tap in combat Checkbox
+[   50] SettingsTooltip shows: Double tap in combat / Let the double tap open the extra bar during combat. A change made in combat takes effect when combat ends.
+[   50] option Double-tap speed = 333
+[   50] ok: dragging tap speed stops on 10 ms steps and reaches the combat sampler
+[   50] option Double-tap speed = 9999
+[   50] ok: tap speed stops at 400 ms
+[   50] ok: the > stepper is disabled at the maximum
+[   50] click option Double-tap speed Back
+[   50] ok: the < stepper lowers it one step
+[   50] option Always show the extra bars = true
+[   50] show GamepadQuickBarsDisplayLT
+[   50] show GamepadQuickBarsDisplayRT
+[   50] ok: always shows both extra bars
+[   50] option Idle opacity = 0.4
+[   50] ok: idle opacity applies to a shown, idle extra bar
+[   50] option Size = 1.27
+[   50] ok: size stops on 5% steps and resizes the extra bars
+== snapshot: always, 40% idle, 125% (t=50 combat=false lockdown=false) ==
+bindings:
+drivers:
+  GamepadQuickBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+  GamepadQuickBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+  GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+  GamepadQuickBarsCombatTap tap-clock = "1"
+  manager updatetime = nil
+native:
+  leftBar focus alpha = 1
+  rightBar focus alpha = 1
+  stanceBar focus alpha = 1
+  mainBar focus alpha = 1
+  tooltip owner = none
+  cursor = nil
+saved variables:
+  combatTap = true
+  opacity = 0.4
+  positions:
+  scale = 1.25
+  tapWindow = 390
+  visibility = "always"
+frames:
+  GamepadQuickBarsCombatPageLTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageLTOwner:ALL(0,0)
+    @action = 301
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageLTAction2 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageLTOwner:ALL(0,0)
+    @action = 302
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageLTAction3 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageLTOwner:ALL(0,0)
+    @action = 303
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageLTAction4 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageLTOwner:ALL(0,0)
+    @action = 304
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageLTAction5 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageLTOwner:ALL(0,0)
+    @action = 305
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageLTAction6 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageLTOwner:ALL(0,0)
+    @action = 306
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageLTAction7 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageLTOwner:ALL(0,0)
+    @action = 307
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageLTAction8 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageLTOwner:ALL(0,0)
+    @action = 308
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageLTOwner Frame [SecureHandlerStateTemplate] shown=false visible=false size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
+    @_onstate-combat = <snippet 61 bytes #69beb7b1>
+    @button1 = "GamepadQuickBarsCombatPageLTAction1"
+    @button2 = "GamepadQuickBarsCombatPageLTAction2"
+    @button3 = "GamepadQuickBarsCombatPageLTAction3"
+    @button4 = "GamepadQuickBarsCombatPageLTAction4"
+    @button5 = "GamepadQuickBarsCombatPageLTAction5"
+    @button6 = "GamepadQuickBarsCombatPageLTAction6"
+    @button7 = "GamepadQuickBarsCombatPageLTAction7"
+    @button8 = "GamepadQuickBarsCombatPageLTAction8"
+    @frameref-other = handle of GamepadQuickBarsCombatPageRTOwner
+    @frameref-tap-receiver = handle of GamepadQuickBarsCombatTap1
+    @key1 = "PADDLEFT"
+    @key2 = "PADDUP"
+    @key3 = "PADDRIGHT"
+    @key4 = "PADDDOWN"
+    @key5 = "PAD3"
+    @key6 = "PAD4"
+    @key7 = "PAD2"
+    @key8 = "PAD1"
+    @open = <snippet 565 bytes #f7ce47c5>
+    @ready = true
+    @release = <snippet 66 bytes #2e5bb47b>
+    @state-combat = "peaceful"
+    @tap-prefix = ""
+    scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
+  GamepadQuickBarsCombatPageRTAction1 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageRTOwner:ALL(0,0)
+    @action = 309
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageRTAction2 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageRTOwner:ALL(0,0)
+    @action = 310
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageRTAction3 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageRTOwner:ALL(0,0)
+    @action = 311
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageRTAction4 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageRTOwner:ALL(0,0)
+    @action = 312
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageRTAction5 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageRTOwner:ALL(0,0)
+    @action = 313
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageRTAction6 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageRTOwner:ALL(0,0)
+    @action = 314
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageRTAction7 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageRTOwner:ALL(0,0)
+    @action = 315
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageRTAction8 Button [SecureActionButtonTemplate] shown=true visible=false at ALL>GamepadQuickBarsCombatPageRTOwner:ALL(0,0)
+    @action = 316
+    @actionpage = 1
+    @type = "action"
+    @useOnKeyDown = true
+    scripts: OnClick(client)
+  GamepadQuickBarsCombatPageRTOwner Frame [SecureHandlerStateTemplate] shown=false visible=false size=1x1 at TOPLEFT>UIParent:BOTTOMLEFT(-100,-100)
+    @_onstate-combat = <snippet 61 bytes #69beb7b1>
+    @button1 = "GamepadQuickBarsCombatPageRTAction1"
+    @button2 = "GamepadQuickBarsCombatPageRTAction2"
+    @button3 = "GamepadQuickBarsCombatPageRTAction3"
+    @button4 = "GamepadQuickBarsCombatPageRTAction4"
+    @button5 = "GamepadQuickBarsCombatPageRTAction5"
+    @button6 = "GamepadQuickBarsCombatPageRTAction6"
+    @button7 = "GamepadQuickBarsCombatPageRTAction7"
+    @button8 = "GamepadQuickBarsCombatPageRTAction8"
+    @frameref-other = handle of GamepadQuickBarsCombatPageLTOwner
+    @frameref-tap-receiver = handle of GamepadQuickBarsCombatTap2
+    @key1 = "PADDLEFT"
+    @key2 = "PADDUP"
+    @key3 = "PADDRIGHT"
+    @key4 = "PADDDOWN"
+    @key5 = "PAD3"
+    @key6 = "PAD4"
+    @key7 = "PAD2"
+    @key8 = "PAD1"
+    @open = <snippet 565 bytes #f7ce47c5>
+    @ready = true
+    @release = <snippet 66 bytes #2e5bb47b>
+    @state-combat = "peaceful"
+    @tap-prefix = ""
+    scripts: OnAttributeChanged(client) OnHide OnLoad(client) OnShow
+  GamepadQuickBarsCombatTap Frame [SecureHandlerAttributeTemplate] shown=true visible=true size=2x2
+    @_onattributechanged = <snippet 1165 bytes #9a02ba9a>
+    @default-interval = 0.2
+    @enabled = true
+    @frameref-receiver1 = handle of GamepadQuickBarsCombatTap1
+    @frameref-receiver2 = handle of GamepadQuickBarsCombatTap2
+    @frameref-state-driver = handle of SecureStateDriverManager
+    @lb-index = 5
+    @rb-index = 6
+    @sample-interval = 0.05
+    @state-combat = "peaceful"
+    @tap-clock = 1
+    @tap-window = 390
+    @update-interval = <snippet 841 bytes #c391b1f8>
+    scripts: OnAttributeChanged(client) OnLoad(client)
+  GamepadQuickBarsCombatTap1 Frame [SecureHandlerBaseTemplate] shown=true visible=true size=2x2
+    @frameref-driver = handle of GamepadQuickBarsCombatTap
+    @frameref-holder = handle of GamepadQuickBarsCombatPageLTOwner
+    @opposite-index = 8
+    @read-trigger = <snippet 507 bytes #398b8628>
+    @release = <snippet 165 bytes #4aefa77d>
+    @sample = <snippet 1407 bytes #5588c103>
+    @sample-trigger = true
+    @trigger-index = 7
+    scripts: OnLoad(client)
+  GamepadQuickBarsCombatTap2 Frame [SecureHandlerBaseTemplate] shown=true visible=true size=2x2
+    @frameref-driver = handle of GamepadQuickBarsCombatTap
+    @frameref-holder = handle of GamepadQuickBarsCombatPageRTOwner
+    @opposite-index = 7
+    @read-trigger = <snippet 507 bytes #398b8628>
+    @release = <snippet 165 bytes #4aefa77d>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 8
     scripts: OnLoad(client)
@@ -453,23 +969,137 @@ frames:
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsOptions Frame shown=true visible=true at ALL><<SettingsPanel child 1 Frame> child 1 Frame>:ALL(0,0)
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
+    - FontString ARTWORK text="Gamepad Quick Bars" at TOPLEFT>parent:TOPLEFT(7,-22)
+    - Texture ARTWORK atlas=Options_HorizontalDivider at TOP>parent:TOP(0,-50)
+      <GamepadQuickBarsOptions child 1 Button> Button [UIPanelButtonTemplate] shown=true visible=true size=96x22 at TOPRIGHT>parent:TOPRIGHT(-36,-16)
+        scripts: OnClick
+        - FontString ARTWORK text="Defaults"
+      <GamepadQuickBarsOptions child 2 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-62) TOPRIGHT>parent:TOPRIGHT(-20,-62)
+        - FontString OVERLAY text="Double-tap speed" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 2 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 2 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 2 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 2 Frame> child 2 Frame> Frame [MinimalSliderWithSteppersTemplate] shown=true visible=true size=250x0 at LEFT><GamepadQuickBarsOptions child 2 Frame>:CENTER(-80,3)
+            - FontString OVERLAY hidden
+            - FontString OVERLAY text="390 ms"
+              <<<GamepadQuickBarsOptions child 2 Frame> child 2 Frame> child 1 Slider> Slider shown=true visible=true value=390 nav-ignored
+                scripts: OnValueChanged(client)
+              <<<GamepadQuickBarsOptions child 2 Frame> child 2 Frame> child 2 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+              <<<GamepadQuickBarsOptions child 2 Frame> child 2 Frame> child 3 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+      <GamepadQuickBarsOptions child 3 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-97) TOPRIGHT>parent:TOPRIGHT(-20,-97)
+        - FontString OVERLAY text="Always show the extra bars" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 3 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 3 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 3 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client) OnMouseUp
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 3 Frame> child 2 CheckButton> CheckButton [SettingsCheckboxTemplate] shown=true visible=true checked=true size=30x29 at LEFT><GamepadQuickBarsOptions child 3 Frame>:CENTER(-80,0)
+            scripts: OnClick OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+      <GamepadQuickBarsOptions child 4 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-132) TOPRIGHT>parent:TOPRIGHT(-20,-132)
+        - FontString OVERLAY text="Double tap in combat" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 4 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 4 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 4 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client) OnMouseUp
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 4 Frame> child 2 CheckButton> CheckButton [SettingsCheckboxTemplate] shown=true visible=true checked=true size=30x29 at LEFT><GamepadQuickBarsOptions child 4 Frame>:CENTER(-80,0)
+            scripts: OnClick OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+      <GamepadQuickBarsOptions child 5 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-167) TOPRIGHT>parent:TOPRIGHT(-20,-167)
+        - FontString OVERLAY text="Idle opacity" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 5 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 5 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 5 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 5 Frame> child 2 Frame> Frame [MinimalSliderWithSteppersTemplate] shown=true visible=true size=250x0 at LEFT><GamepadQuickBarsOptions child 5 Frame>:CENTER(-80,3)
+            - FontString OVERLAY hidden
+            - FontString OVERLAY text="40%"
+              <<<GamepadQuickBarsOptions child 5 Frame> child 2 Frame> child 1 Slider> Slider shown=true visible=true value=0.4 nav-ignored
+                scripts: OnValueChanged(client)
+              <<<GamepadQuickBarsOptions child 5 Frame> child 2 Frame> child 2 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+              <<<GamepadQuickBarsOptions child 5 Frame> child 2 Frame> child 3 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+      <GamepadQuickBarsOptions child 6 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-202) TOPRIGHT>parent:TOPRIGHT(-20,-202)
+        - FontString OVERLAY text="Size" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 6 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 6 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 6 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 6 Frame> child 2 Frame> Frame [MinimalSliderWithSteppersTemplate] shown=true visible=true size=250x0 at LEFT><GamepadQuickBarsOptions child 6 Frame>:CENTER(-80,3)
+            - FontString OVERLAY hidden
+            - FontString OVERLAY text="125%"
+              <<<GamepadQuickBarsOptions child 6 Frame> child 2 Frame> child 1 Slider> Slider shown=true visible=true value=1.25 nav-ignored
+                scripts: OnValueChanged(client)
+              <<<GamepadQuickBarsOptions child 6 Frame> child 2 Frame> child 2 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+              <<<GamepadQuickBarsOptions child 6 Frame> child 2 Frame> child 3 Button> Button shown=true visible=true
+                scripts: OnClick(client)
+      <GamepadQuickBarsOptions child 7 Frame> Frame [SettingsListElementTemplate] shown=true visible=true size=0x26 at TOPLEFT>parent:TOPLEFT(10,-237) TOPRIGHT>parent:TOPRIGHT(-20,-237)
+        - FontString OVERLAY text="Positions" at LEFT>parent:LEFT(37,0) RIGHT><GamepadQuickBarsOptions child 7 Frame>:CENTER(-85,0)
+          <<GamepadQuickBarsOptions child 7 Frame> child 1 Frame> Frame shown=true visible=true nav-ignored at BOTTOMRIGHT><GamepadQuickBarsOptions child 7 Frame>:BOTTOM(-80,0) TOPLEFT>parent:TOPLEFT(0,0)
+            scripts: OnEnter(client) OnLeave(client)
+            - Texture BACKGROUND hidden
+          <<GamepadQuickBarsOptions child 7 Frame> child 2 Button> Button [UIPanelButtonTemplate] shown=true visible=true size=200x0 at LEFT><GamepadQuickBarsOptions child 7 Frame>:CENTER(-40,0)
+            scripts: OnClick
+            - FontString ARTWORK text="Reset positions"
   <anon top-level Frame 1> Frame shown=true visible=true
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true
     scripts: OnEvent OnUpdate
     events: ACTIONBAR_SLOT_CHANGED ACTIONBAR_UPDATE_COOLDOWN CVAR_UPDATE DISPLAY_SIZE_CHANGED GAME_PAD_ACTIVE_CHANGED PLAYER_ENTERING_WORLD PLAYER_LOGIN PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED UI_SCALE_CHANGED UPDATE_MACROS
+[   50] close options page
 [   50] drag GamepadQuickBarsDisplayLT to 400,500
 [   50] ok: dragging in Edit Mode saved a position
+[   50] open options page
+[   50] smart navigation refreshed
 [   50] click option Reset positions
 [   50] PRINT |cff88ccffGamepad Quick Bars:|r Positions reset.
 [   50] ok: reset positions forgets saved positions
-[   50] option VISIBILITY = "held"
+[   50] close options page
+[   50] slash /quickbars show held
 [   50] hide GamepadQuickBarsDisplayLT
 [   50] hide GamepadQuickBarsDisplayRT
+[   50] PRINT |cff88ccffGamepad Quick Bars:|r Flyout visibility: held
+[   50] slash /quickbars tap 300
+[   50] PRINT |cff88ccffGamepad Quick Bars:|r Double-tap window: 300 ms
 [   50] ok: held hides the idle extra bars again
+[   50] open options page
+[   50] smart navigation refreshed
+[   50] ok: the page shows changes made with /quickbars when it is shown again
+[   50] ok: showing the page does not write anything back
+[   50] click option Always show the extra bars Tooltip
+[   50] show GamepadQuickBarsDisplayLT
+[   50] show GamepadQuickBarsDisplayRT
+[   50] ok: clicking the always-show label turns it on
+[   50] option Always show the extra bars = false
+[   50] hide GamepadQuickBarsDisplayLT
+[   50] hide GamepadQuickBarsDisplayRT
+[   50] ok: and unticking it goes back to held
+[   50] click option Double tap in combat Tooltip
+[   50] unregister driver GamepadQuickBarsCombatTap tap-clock
+[   50] ok: clicking the label toggles the checkbox
+[   50] click option Double tap in combat Tooltip
+[   50] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[   50] ok: and back
+[   50] option Idle opacity = 0.5
+[   50] option Double tap in combat = false
+[   50] unregister driver GamepadQuickBarsCombatTap tap-clock
+[   50] option Always show the extra bars = true
+[   50] show GamepadQuickBarsDisplayLT
+[   50] show GamepadQuickBarsDisplayRT
+[   50] click option Defaults
+[   50] hide GamepadQuickBarsDisplayLT
+[   50] hide GamepadQuickBarsDisplayRT
+[   50] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[   50] ok: Defaults restores every setting
+[   50] ok: and the controls show them
+[   50] ok: and re-applies them
+[   50] option Size = 2
+[   50] ok: the panel's reset-all also resets this page
 [   50] event PLAYER_REGEN_DISABLED
 [   50] -- lockdown on
-[  350] option COMBAT_TAP = false
+[  350] option Double tap in combat = false
 [  350] ok: turning combat double tap off in combat is stored right away
 [  350] press PADRTRIGGER -> none
 [  430] release PADRTRIGGER
@@ -501,7 +1131,7 @@ frames:
 [ 1430] release PADRTRIGGER
 [ 1550] -- lockdown off
 [ 1550] event PLAYER_REGEN_ENABLED
-[ 1650] option COMBAT_TAP = true
+[ 1650] option Double tap in combat = true
 [ 1650] register driver GamepadQuickBarsCombatTap tap-clock = "1"
 [ 1650] event PLAYER_REGEN_DISABLED
 [ 1650] -- lockdown on

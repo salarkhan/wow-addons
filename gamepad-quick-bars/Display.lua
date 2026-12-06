@@ -7,7 +7,7 @@ local _, ns = ...
 -- A display object is stored on its side as side.display:
 --   frame, icons[1..8]     the frame and its icon cells
 --   bar, slots             native bar and the Page 3 slot numbers behind each icon
---   x, y, scale            last placement applied (PlaceDisplay skips no-op moves)
+--   x, y, scale            last placement applied (display.Place skips no-op moves)
 --   mouseEnabled, combatGlow, expanded  cached styling state (UpdateFocus)
 --
 -- Public API (ns.display): ResolvePlacement, Load, Place, Paint, RefreshActions,
@@ -326,8 +326,9 @@ function display.Paint(d)
 end
 
 --- Refreshes icon contents (texture, count, name, cooldown) from the action slots.
---- With cooldownsOnly it only updates counts and cooldowns, the only thing that is
---- safe to do in combat.
+--- With cooldownsOnly it only updates counts and cooldowns. In combat only that is
+--- done: the displays are plain frames, so this is a choice, not a lockdown rule (some
+--- values read here can be "secret" in combat and are skipped when they are).
 function display.RefreshActions(d, cooldownsOnly)
  if InCombatLockdown() and not cooldownsOnly then return end
  for i, cell in ipairs(d.icons) do
@@ -395,7 +396,7 @@ function display.Hide(d, opacity)
  if d.frame:IsShown() then d.frame:Hide() end
 end
 
---- In combat a display may only be shown/hidden and restyled; contents and position stay as they were.
+--- The combat refresh: show/hide and restyle only; contents and position stay as they were.
 function display.RestyleInCombat(d, show, isActive, opacity, combatFocus)
  if not d then return end
  d.frame:SetShown(show)

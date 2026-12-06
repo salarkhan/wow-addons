@@ -62,7 +62,9 @@ end
 --- Central "make this side's display match reality" function. Decides whether the
 --- display should be visible (see ResolveVisibility), builds it if needed, positions
 --- and paints it.
---- In combat it can only show/hide and restyle; it never touches action contents.
+--- In combat it only shows/hides and restyles, and leaves contents and position as
+--- they were. (The displays are plain frames, so that is this addon's own choice, not
+--- a combat lockdown rule.)
 ---@param side table
 ---@param force boolean|nil   re-read the action bar and repaint even if nothing looks changed
 ---@param prepare boolean|nil build the display even if hidden (so combat holders have one)
@@ -114,19 +116,17 @@ binder.onHolderShown = function(side, shown)
   native.SetFocusHidden()
  end
  RefreshDisplay(side)
- if not shown and d and ActiveSide() ~= side then
-  display.UpdateFocus(d, false, settings.Opacity())
- end
 end
 
 --- Out of combat, point the combat holders at the current Page 3 slots and arm the
---- CombatTap sampler. Re-run whenever settings or the action bar layout change, because
---- none of this can be edited once combat starts. Holders are only built while
---- combat double-tap is enabled.
+--- CombatTap sampler. None of this can be edited once combat starts, so it re-runs on
+--- login, zoning, combat start and end, screen size/scale changes, the modifier and
+--- interface style CVars, and settings changes. Holders are only built while combat
+--- double-tap is enabled.
 local function PrepareCombatBindings()
  if InCombatLockdown() then return end
  local page = native.Ready() and native.Page()
- local tap = combatTap.Enabled()
+ local tap = settings.CombatTap()
  for _, side in ipairs(sideList) do
   local holder = side.holder
   local _, slots
@@ -165,7 +165,7 @@ local function Open(side, page)
  state.active = side
  binder.ShowOwner(side, slots)
  RefreshDisplay(side, true)
- binder.BindOwner()
+ binder.BindOwner(side)
  native.SetFocusHidden(page)
 end
 
@@ -228,7 +228,7 @@ events:SetScript('OnEvent', function(_, event, cvarName)
  if event == 'CVAR_UPDATE' then
   if combatTap.IsModifierCVar(cvarName) then
    PrepareCombatBindings()
-  elseif cvarName == 'InputDeviceInterfaceStyle' then
+  elseif type(cvarName) == 'string' and cvarName:lower() == 'inputdeviceinterfacestyle' then
    FullRefresh(false)
   end
   return
@@ -238,8 +238,9 @@ events:SetScript('OnEvent', function(_, event, cvarName)
 end)
 
 -- Edit Mode drives unlock: opening it lets the flyouts be dragged, closing it
--- locks them. Edit Mode cannot open in combat; if it closes in combat, the
--- PLAYER_REGEN_ENABLED refresh finishes the lock. Blizzard's Edit Mode has already
+-- locks them. Edit Mode cannot open in combat; if it closes in combat, the displays
+-- are restyled right away (RefreshDisplay's combat branch) so the Edit Mode box and
+-- label don't linger until combat ends. Blizzard's Edit Mode has already
 -- put the native bar into edit mode when this runs; ResolveVisibility reads the
 -- action bar anyway while unlocked, and the gesture stays off (Gesture.lua's Context).
 ---@param value boolean|nil  true while Edit Mode is open
@@ -248,7 +249,6 @@ local function SetUnlocked(value)
  if value == state.unlocked then return end
  if value and (InCombatLockdown() or not native.Ready()) then return end
  state.unlocked = value
- if InCombatLockdown() then return end
  if value then
   gesture.Abandon()
   Close()

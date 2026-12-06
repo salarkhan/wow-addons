@@ -8,6 +8,9 @@ buttons fire that trigger's Page 3 slots instead of its normal action bar, and a
 eight-icon flyout shows what they do. Release the trigger and everything goes
 back to normal. Works in combat.
 
+Out of combat it only opens while the native bar is on page 1 or 2, LB/RB aren't
+held, no menu has the controller cursor, and no text box has focus.
+
 The bank face-left transfer lives in its own addon, gamepad-bank-swap, in this repo.
 
 ## Install
@@ -30,21 +33,31 @@ bar to page 3 and set them there.
 Out of combat the addon polls the triggers and uses override bindings. In combat
 that is not allowed, so a secure handler samples the physical trigger state from
 inside the restricted environment and binds the flyout from there.
-`/quickbars status` reports whether that physical input is readable.
+`/quickbars status` reports whether the controller state is readable there.
+
+In combat it can't see the native bar's page or menus, so it skips those checks
+(a double tap opens Page 3 even if the native bar was paged mid-fight). It is off
+while dead, in a vehicle, on an override/possess bar, or in a pet battle. Lots of
+target changes or modifier presses during a double tap can shorten the window a
+little, because the secure clock ticks on those too.
 
 ## Settings
 
 Every setting below is also on the addon's page in **Options > AddOns > Gamepad
-Quick Bars**: double-tap speed, when to show the extra bar, double tap in combat,
+Quick Bars**: double-tap speed, always show the extra bars, double tap in combat,
 idle opacity, size, and a button to reset positions. A change made there in combat
 is saved right away and takes effect for the double tap in combat once combat ends.
+The page's **Defaults** button resets just this addon's settings, right away. The
+settings don't show up in the Options search box, and if the page is opened for
+the first time in combat, its controls appear when combat ends.
 
 ## Commands
 
 ```
 /quickbars tap <100-400>          double-tap window in ms (default 280)
 /quickbars show held|always         flyout only while held (default), or always
-/quickbars combat on|off          secure double-tap detection in combat (default on)
+/quickbars combat on|off          secure double-tap detection in combat (default on;
+                                  a change made in combat applies when it ends)
 /quickbars opacity <0-1>          alpha of a flyout that is shown but not active
 /quickbars scale <0.5-2>
 /quickbars reset                  back to default positions

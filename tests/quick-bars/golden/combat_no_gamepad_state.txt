@@ -1,3 +1,4 @@
+[    0] hide GamepadQuickBarsOptions
 [    0] loaded gamepad-quick-bars
 [    0] event ADDON_LOADED "gamepad-quick-bars"
 [    0] event PLAYER_LOGIN
@@ -7,8 +8,8 @@
 [    0] hide GamepadQuickBarsCombatPageRTOwner
 [    0] register driver GamepadQuickBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] hide GamepadQuickBarsDisplayRT
-[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] event PLAYER_ENTERING_WORLD true false
 [   50] event PLAYER_REGEN_DISABLED
 [   50] -- lockdown on
@@ -24,5 +25,6 @@
 [  750] PRINT |cff88ccffGamepad Quick Bars:|r RT: combat holder ready
 [  750] PRINT |cff88ccffGamepad Quick Bars:|r Combat double-tap: on
 [  750] PRINT |cff88ccffGamepad Quick Bars:|r Combat polling interval: 50 ms
-[  750] PRINT |cff88ccffGamepad Quick Bars:|r PADLTRIGGER: physical input detected
-[  750] PRINT |cff88ccffGamepad Quick Bars:|r PADRTRIGGER: physical input detected
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r Controller state: unavailable (combat double tap cannot work)
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r PADLTRIGGER: trigger index resolved
+[  750] PRINT |cff88ccffGamepad Quick Bars:|r PADRTRIGGER: trigger index resolved

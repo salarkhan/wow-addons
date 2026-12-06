@@ -24,8 +24,10 @@ local _, ns = ...
 --   ns.binder.onHolderShown(side, shown)  a combat holder opened or closed
 --   ns.gesture.host                       {Open, Close, ActiveSide} for the poll
 --
--- Every file shares one private table, `ns`, handed to it by the client as the
--- second value of `...`.
+-- `local _, ns = ...`: WoW runs each file in the .toc in order and passes it two
+-- values, the addon's folder name and a table private to this addon. Every file gets
+-- the same table, so `ns` is how files share code without creating globals (which
+-- every other addon could see and overwrite).
 
 --- Returns true if `value` is a "secret value": the client hides some data from
 --- addons during combat and any attempt to compare or do math on it errors.
@@ -56,6 +58,9 @@ ns.combatStateMacro = '[@player,dead][vehicleui][overridebar][possessbar][petbat
 ns.tapMin, ns.tapMax, ns.tapDefault = 100, 400, 280
 
 -- Which action page of each trigger action bar the flyout shows and fires. Hard-coded.
+-- Each gamepad page maps (page, slot on that page) to an absolute action slot number
+-- (GamepadActionBarBindingUtil in Blizzard_GamepadActionBars/ActionBindingUtil.lua);
+-- page 4 is the special/possess page.
 -- The flyout only opens while the native bar is on page 1 or 2 (IsFlyoutSourcePage),
 -- so page 3 is the extra page it reads from. The label "Page 3" is also baked into
 -- the binding names, display label, README and .toc.
@@ -71,14 +76,14 @@ end
 -- The eight keys a flyout takes over. Order matters: keys[i] is the i-th button of
 -- the native trigger action bar (1-4 dpad, 5-8 face) and fires slot i of the flyout.
 ns.keys = {
- GAMEPAD_DPAD_LEFT or 'PADDLEFT',
- GAMEPAD_DPAD_TOP or 'PADDUP',
- GAMEPAD_DPAD_RIGHT or 'PADDRIGHT',
- GAMEPAD_DPAD_BOTTOM or 'PADDDOWN',
- GAMEPAD_FACE_LEFT or 'PAD3',
- GAMEPAD_FACE_TOP or 'PAD4',
- GAMEPAD_FACE_RIGHT or 'PAD2',
- GAMEPAD_FACE_BOTTOM or 'PAD1',
+ GAMEPAD_DPAD_LEFT,
+ GAMEPAD_DPAD_TOP,
+ GAMEPAD_DPAD_RIGHT,
+ GAMEPAD_DPAD_BOTTOM,
+ GAMEPAD_FACE_LEFT,
+ GAMEPAD_FACE_TOP,
+ GAMEPAD_FACE_RIGHT,
+ GAMEPAD_FACE_BOTTOM,
 }
 
 -- Geometry shared by the display (Display.lua) and the out-of-combat owner frame
@@ -129,12 +134,37 @@ local function Side(name, index, label, actionBar, direction, trigger)
   framePrefix = 'GamepadQuickBarsCombatPage' .. label,
  }
 end
-local left = Side('left', 1, 'LT', 'leftBar', -1, GAMEPAD_TRIGGER_LEFT or 'PADLTRIGGER')
-local right = Side('right', 2, 'RT', 'rightBar', 1, GAMEPAD_TRIGGER_RIGHT or 'PADRTRIGGER')
+local left = Side('left', 1, 'LT', 'leftBar', -1, GAMEPAD_TRIGGER_LEFT)
+local right = Side('right', 2, 'RT', 'rightBar', 1, GAMEPAD_TRIGGER_RIGHT)
 left.other, right.other = right, left
 ns.sides = {left = left, right = right}
 -- Both sides in a fixed order (left first), for loops.
 ns.sideList = {left, right}
+
+-- Emulated keyboard modifiers a gamepad button can be mapped to (Gamepad settings):
+-- {key prefix, CVar that holds the mapped button}.
+ns.modifiers = {
+ {'ALT-', 'GamePadEmulateAlt'},
+ {'CTRL-', 'GamePadEmulateCtrl'},
+ {'SHIFT-', 'GamePadEmulateShift'},
+}
+
+--- When a trigger is also mapped to an emulated keyboard modifier, key presses arrive
+--- as e.g. "CTRL-PAD1" while it is held, so the flyout binds that spelling too.
+--- Returns the prefix for the left and the right trigger ('' if none).
+---@return string left
+---@return string right
+function ns.TriggerPrefixes()
+ local prefixes = {left = '', right = ''}
+ for _, entry in ipairs(ns.modifiers) do
+  local prefix, cvar = entry[1], entry[2]
+  local key = C_CVar.GetCVar(cvar)
+  for name, side in pairs(ns.sides) do
+   if key == side.trigger then prefixes[name] = prefixes[name] .. prefix end
+  end
+ end
+ return prefixes.left, prefixes.right
+end
 
 -- Mutable state read by more than one file:
 --   unlocked  true while Edit Mode is open: flyouts become draggable, the gesture is off

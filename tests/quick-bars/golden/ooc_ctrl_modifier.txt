@@ -1,0 +1,51 @@
+[    0] hide GamepadQuickBarsOptions
+[    0] loaded gamepad-quick-bars
+[    0] event ADDON_LOADED "gamepad-quick-bars"
+[    0] event PLAYER_LOGIN
+[    0] hide GamepadQuickBarsCombatPageLTOwner
+[    0] register driver GamepadQuickBarsCombatPageLTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayLT
+[    0] hide GamepadQuickBarsCombatPageRTOwner
+[    0] register driver GamepadQuickBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] hide GamepadQuickBarsDisplayRT
+[    0] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
+[    0] event PLAYER_ENTERING_WORLD true false
+[   50] event CVAR_UPDATE "GamePadEmulateCtrl" "PADLTRIGGER"
+[   50] register driver GamepadQuickBarsCombatTap tap-modifier1 = "[mod:ctrl] down; up"
+[  100] base binding CTRL-PAD1 -> SOMETHING_ELSE
+[  100] event UPDATE_BINDINGS
+[  100] press PADLTRIGGER (emulated modifier)
+[  100] event MODIFIER_STATE_CHANGED
+[  160] release PADLTRIGGER
+[  160] event MODIFIER_STATE_CHANGED
+[  220] press PADLTRIGGER (emulated modifier)
+[  220] event MODIFIER_STATE_CHANGED
+[  225] hide GamepadQuickBarsOwner
+[  225] register driver GamepadQuickBarsOwner state-combat = "[combat] combat; peaceful"
+[  225] show GamepadQuickBarsOwner
+[  225] show GamepadQuickBarsDisplayLT
+[  225] bind GamepadQuickBarsOwner PADDLEFT -> CLICK GamepadQuickBarsAction1:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner CTRL-PADDLEFT -> CLICK GamepadQuickBarsAction1:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner PADDUP -> CLICK GamepadQuickBarsAction2:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner CTRL-PADDUP -> CLICK GamepadQuickBarsAction2:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner PADDRIGHT -> CLICK GamepadQuickBarsAction3:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner CTRL-PADDRIGHT -> CLICK GamepadQuickBarsAction3:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner PADDDOWN -> CLICK GamepadQuickBarsAction4:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner CTRL-PADDDOWN -> CLICK GamepadQuickBarsAction4:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner PAD3 -> CLICK GamepadQuickBarsAction5:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner CTRL-PAD3 -> CLICK GamepadQuickBarsAction5:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner PAD4 -> CLICK GamepadQuickBarsAction6:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner CTRL-PAD4 -> CLICK GamepadQuickBarsAction6:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner PAD2 -> CLICK GamepadQuickBarsAction7:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner CTRL-PAD2 -> CLICK GamepadQuickBarsAction7:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner PAD1 -> CLICK GamepadQuickBarsAction8:LeftButton (priority)
+[  225] bind GamepadQuickBarsOwner CTRL-PAD1 -> CLICK GamepadQuickBarsAction8:LeftButton (priority)
+[  280] ok: A opens the flyout action
+[  280] ok: CTRL-A is bound to the flyout too
+[  280] release PADLTRIGGER
+[  280] event MODIFIER_STATE_CHANGED
+[  285] clear bindings of GamepadQuickBarsOwner (16)
+[  285] hide GamepadQuickBarsOwner
+[  285] hide GamepadQuickBarsDisplayLT
+[  380] ok: CTRL-A goes back to the player binding on release

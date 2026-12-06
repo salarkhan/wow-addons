@@ -1,3 +1,4 @@
+[    0] hide GamepadQuickBarsOptions
 [    0] loaded gamepad-quick-bars
 [    0] event ADDON_LOADED "gamepad-quick-bars"
 [    0] event PLAYER_LOGIN
@@ -8,6 +9,7 @@
 [   50] PRINT |cff88ccffGamepad Quick Bars:|r LT: combat holder not ready
 [   50] PRINT |cff88ccffGamepad Quick Bars:|r RT: combat holder not ready
 [   50] PRINT |cff88ccffGamepad Quick Bars:|r Combat double-tap: off
+[   50] PRINT |cff88ccffGamepad Quick Bars:|r Controller state: readable
 == snapshot: garbage db repaired (t=50 combat=false lockdown=false) ==
 bindings:
 drivers:
@@ -27,6 +29,9 @@ saved variables:
   tapWindow = "fast"
   visibility = "sometimes"
 frames:
+  GamepadQuickBarsOptions Frame shown=false visible=false
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
   <anon top-level Frame 1> Frame shown=true visible=true
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true

@@ -1,22 +1,20 @@
 local _, ns = ...
 
--- Slash.lua: /quickbars. Each command validates its argument, stores it through
+-- Slash.lua: /quickbars. WoW looks for SLASH_<KEY>1, SLASH_<KEY>2, ... globals and
+-- calls SlashCmdList.<KEY> with the rest of the line; the two <KEY>s must match. Each command validates its argument, stores it through
 -- ns.settings, asks Flyout.lua (ns.flyout) to re-apply, and echoes the resulting
 -- value. With no/unknown command it prints the usage list. Loads last; nothing
 -- depends on it.
 
 local settings = ns.settings
 
---- Parses slash-command input into a number clamped to [min, max].
---- Returns nil (so the caller leaves the setting alone) if it is not a number or is NaN.
+--- Parses slash-command input into a number. Returns nil (so the caller leaves the
+--- setting alone) if it is not a number or is NaN. The setters clamp the range.
 ---@param text string
----@param min number
----@param max number
 ---@return number|nil
-local function ParseClamped(text, min, max)
+local function ParseNumber(text)
  local value = tonumber(text)
- if not value or value ~= value then return end
- return math.max(min, math.min(max, value))
+ if value and value == value then return value end
 end
 
 local usage = {
@@ -34,9 +32,9 @@ SlashCmdList.GAMEPADQUICKBARS = function(message)
  local flyout = ns.flyout
  if not settings.db or not flyout then ns.Print('Not ready yet.') return end
  local command, argument = message:match('^%s*(%S*)%s*(.-)%s*$')
- command = (command or ''):lower()
+ command = command:lower()
  if command == 'tap' then
-  local value = ParseClamped(argument, ns.tapMin, ns.tapMax)
+  local value = ParseNumber(argument)
   if value then settings.SetTapWindow(value); flyout.prepareCombat() end
   ns.Print('Double-tap window: ' .. settings.TapWindow() .. ' ms')
  elseif command == 'show' then
@@ -44,16 +42,16 @@ SlashCmdList.GAMEPADQUICKBARS = function(message)
   flyout.refreshAll(true)
   ns.Print('Flyout visibility: ' .. settings.Visibility())
  elseif command == 'combat' then
-  if InCombatLockdown() then ns.Print('Leave combat to change this.') return end
   local mode = argument:lower()
   if mode == 'on' or mode == 'off' then settings.SetCombatTap(mode == 'on'); flyout.prepareCombat() end
+  -- Like the Options checkbox: stored now; in combat it takes effect when combat ends.
   ns.Print('Combat double-tap: ' .. (settings.CombatTap() and 'on' or 'off'))
  elseif command == 'opacity' then
-  local value = ParseClamped(argument, 0, 1)
+  local value = ParseNumber(argument)
   if value then settings.SetOpacity(value); flyout.refreshAll(true) end
   ns.Print(('Inactive opacity: %.2f'):format(settings.Opacity()))
  elseif command == 'scale' then
-  local value = ParseClamped(argument, .5, 2)
+  local value = ParseNumber(argument)
   if value then settings.SetScale(value); flyout.refreshAll(true) end
   ns.Print(('Scale: %.2f'):format(settings.Scale()))
  elseif command == 'reset' then

@@ -260,6 +260,20 @@ Scenario('combat_ctrl_modifier', {}, function(w)
  w:Snapshot('modifier unmapped')
 end)
 
+-- Out of combat, a trigger mapped to an emulated modifier sends "CTRL-PAD1" while
+-- held; the owner binds that spelling too, so it beats the player's own CTRL-A binding.
+Scenario('ooc_ctrl_modifier', {}, function(w)
+ Boot(w)
+ w:SetCVar('GamePadEmulateCtrl', LT)
+ w:Advance(50)
+ w:Bind('CTRL-' .. A, 'SOMETHING_ELSE')
+ DoubleTap(w, LT)
+ w:Expect(w:Resolve(A) == oocA, 'A opens the flyout action')
+ w:Expect(w:Resolve('CTRL-' .. A) == oocA, 'CTRL-A is bound to the flyout too')
+ w:Release(LT); w:Advance(100)
+ w:Expect(w:Resolve('CTRL-' .. A) == 'SOMETHING_ELSE', 'CTRL-A goes back to the player binding on release')
+end)
+
 -- Probes the edges of the secure tap window (280 ms default). The sampler ticks
 -- about every 55 ms (the manager's float timer overshoots 50 ms), so presses
 -- here are 80 ms: a press shorter than one tick can be missed entirely.
@@ -576,49 +590,102 @@ Scenario('zoning_resets_gesture', {}, function(w)
  w:Release(LT); w:Advance(40)
 end)
 
--- The Options > AddOns page. Each control writes the same saved value /quickbars
--- does and re-applies it the same way. A change made in combat is stored at once
--- and reaches the secure double-tap setup when combat ends.
+-- The Options > AddOns page: a canvas page built from Blizzard's own templates.
+-- Each control writes the same saved value /quickbars does and re-applies it the
+-- same way. A change made in combat is stored at once and reaches the secure
+-- double-tap setup when combat ends.
 Scenario('options_page', {}, function(w)
  Boot(w)
- local page = w.optionsPage
- w:Expect(page and page.registered and page.name == 'Gamepad Quick Bars', 'the page is registered under Options > AddOns')
- local kinds = {}
- for _, control in ipairs(page and page.controls or {}) do kinds[#kinds + 1] = control.kind end
- w:Expect(table.concat(kinds, ',') == 'slider,dropdown,checkbox,slider,slider,button', 'controls: tap, show, combat, opacity, size, reset')
- w:Expect(w:GetOption('TAP_WINDOW') == 280 and w:GetOption('VISIBILITY') == 'held' and w:GetOption('COMBAT_TAP') == true
-  and w:GetOption('OPACITY') == 1 and w:GetOption('SCALE') == 1, 'the page shows the defaults')
- local values = {}
- for _, option in ipairs(page.controls[2].options()) do values[#values + 1] = option.value end
- w:Expect(table.concat(values, ',') == 'held,always', 'the show dropdown offers held and always')
+ local db = function() return w.env.GamepadQuickBarsDB end
+ local LTDisplay, RTDisplay = w.env.GamepadQuickBarsDisplayLT, w.env.GamepadQuickBarsDisplayRT
+ local category = w.optionsCategory
+ w:Expect(category and category.registered and category.name == 'Gamepad Quick Bars' and category.frame == w.env.GamepadQuickBarsOptions,
+  'the page is registered under Options > AddOns as a canvas category')
+ w:Expect(#w:OptionRows() == 0, 'nothing is built until the page is first shown')
 
- w:SetOption('TAP_WINDOW', 333)
- w:Expect(w:GetOption('TAP_WINDOW') == 330 and w.env.GamepadQuickBarsCombatTap:GetAttribute('tap-window') == 330, 'tap speed is rounded to 10 ms and handed to the combat sampler')
- w:SetOption('TAP_WINDOW', 9999)
- w:Expect(w:GetOption('TAP_WINDOW') == 400, 'tap speed is clamped to 400 ms')
- w:SetOption('TAP_WINDOW', 280)
+ w:OpenOptions()
+ local rows = {}
+ for _, entry in ipairs(w:OptionRows()) do rows[#rows + 1] = entry.name .. ':' .. tostring(entry.kind) end
+ w:Expect(table.concat(rows, ',') == 'Double-tap speed:slider,Always show the extra bars:checkbox,Double tap in combat:checkbox,Idle opacity:slider,Size:slider,Positions:button',
+  'rows: tap speed, always show, combat, opacity, size, reset (no dropdowns)')
+ w:Expect(w:GetOption('Double-tap speed') == 280 and w:GetOptionText('Double-tap speed') == '280 ms'
+  and w:GetOption('Always show the extra bars') == false and w:GetOption('Double tap in combat') == true
+  and w:GetOption('Idle opacity') == 1 and w:GetOptionText('Idle opacity') == '100%'
+  and w:GetOption('Size') == 1 and w:GetOptionText('Size') == '100%', 'the page shows the defaults')
+ local tap = w:OptionRow('Double-tap speed')
+ w:Expect(w.navIgnored[tap.row.Tooltip] and w.navIgnored[tap.control.Slider]
+  and not w.navIgnored[tap.control.Back] and not w.navIgnored[tap.control.Forward],
+  'gamepad: a slider is reached through its steppers, not its label or thumb')
+ w:Snapshot('page open')
 
- w:SetOption('VISIBILITY', 'always')
- w:Expect(w.env.GamepadQuickBarsDisplayLT:IsVisible() and w.env.GamepadQuickBarsDisplayRT:IsVisible(), 'always shows both extra bars')
- w:SetOption('OPACITY', .4)
- w:Expect(math.abs(w.env.GamepadQuickBarsDisplayLT:GetAlpha() - .4) < 1e-9, 'idle opacity applies to a shown, idle extra bar')
- w:SetOption('SCALE', 1.27)
- w:Expect(math.abs(w:GetOption('SCALE') - 1.25) < 1e-9 and math.abs(w.env.GamepadQuickBarsDisplayLT:GetScale() - 1.25) < 1e-9, 'size snaps to 5% steps and resizes the extra bars')
+ w:HoverOption('Always show the extra bars', 'Tooltip')
+ w:HoverOption('Double tap in combat', 'Checkbox')
+
+ w:SetOption('Double-tap speed', 333)
+ w:Expect(w:GetOption('Double-tap speed') == 330 and db().tapWindow == 330 and w.env.GamepadQuickBarsCombatTap:GetAttribute('tap-window') == 330,
+  'dragging tap speed stops on 10 ms steps and reaches the combat sampler')
+ w:SetOption('Double-tap speed', 9999)
+ w:Expect(db().tapWindow == 400 and w:GetOptionText('Double-tap speed') == '400 ms', 'tap speed stops at 400 ms')
+ w:Expect(tap.control.Back:IsEnabled() and not tap.control.Forward:IsEnabled(), 'the > stepper is disabled at the maximum')
+ w:ClickOptionPart('Double-tap speed', 'Back')
+ w:Expect(db().tapWindow == 390 and w:GetOptionText('Double-tap speed') == '390 ms', 'the < stepper lowers it one step')
+
+ w:SetOption('Always show the extra bars', true)
+ w:Expect(db().visibility == 'always' and LTDisplay:IsVisible() and RTDisplay:IsVisible(), 'always shows both extra bars')
+ w:SetOption('Idle opacity', .4)
+ w:Expect(math.abs(LTDisplay:GetAlpha() - .4) < 1e-9 and w:GetOptionText('Idle opacity') == '40%', 'idle opacity applies to a shown, idle extra bar')
+ w:SetOption('Size', 1.27)
+ w:Expect(math.abs(db().scale - 1.25) < 1e-9 and math.abs(LTDisplay:GetScale() - 1.25) < 1e-9 and w:GetOptionText('Size') == '125%',
+  'size stops on 5% steps and resizes the extra bars')
  w:Snapshot('always, 40% idle, 125%')
 
+ w:CloseOptions()
  w:OpenEditMode()
  w:DragFrame('GamepadQuickBarsDisplayLT', 400, 500)
  w:CloseEditMode()
- w:Expect(w.env.GamepadQuickBarsDB.positions.left ~= nil, 'dragging in Edit Mode saved a position')
+ w:Expect(db().positions.left ~= nil, 'dragging in Edit Mode saved a position')
+ w:OpenOptions()
  w:ClickOption('Reset positions')
- w:Expect(next(w.env.GamepadQuickBarsDB.positions) == nil, 'reset positions forgets saved positions')
+ w:Expect(next(db().positions) == nil, 'reset positions forgets saved positions')
 
- w:SetOption('VISIBILITY', 'held')
- w:Expect(not w.env.GamepadQuickBarsDisplayLT:IsVisible(), 'held hides the idle extra bars again')
+ w:CloseOptions()
+ w:Slash('show held')
+ w:Slash('tap 300')
+ w:Expect(not LTDisplay:IsVisible(), 'held hides the idle extra bars again')
+ w:OpenOptions()
+ w:Expect(w:GetOption('Always show the extra bars') == false and w:GetOption('Double-tap speed') == 300 and w:GetOptionText('Double-tap speed') == '300 ms',
+  'the page shows changes made with /quickbars when it is shown again')
+ w:Expect(db().tapWindow == 300 and db().visibility == 'held', 'showing the page does not write anything back')
+
+ w:ClickOptionPart('Always show the extra bars', 'Tooltip')
+ w:Expect(db().visibility == 'always' and w:GetOption('Always show the extra bars') == true and LTDisplay:IsVisible(),
+  'clicking the always-show label turns it on')
+ w:SetOption('Always show the extra bars', false)
+ w:Expect(db().visibility == 'held' and not LTDisplay:IsVisible(), 'and unticking it goes back to held')
+
+ w:ClickOptionPart('Double tap in combat', 'Tooltip')
+ w:Expect(db().combatTap == false and w:GetOption('Double tap in combat') == false, 'clicking the label toggles the checkbox')
+ w:ClickOptionPart('Double tap in combat', 'Tooltip')
+ w:Expect(db().combatTap == true, 'and back')
+
+ w:SetOption('Idle opacity', .5)
+ w:SetOption('Double tap in combat', false)
+ w:SetOption('Always show the extra bars', true)
+ w:ClickOption('Defaults')
+ w:Expect(db().tapWindow == 280 and db().visibility == 'held' and db().combatTap == true and db().opacity == 1 and db().scale == 1,
+  'Defaults restores every setting')
+ w:Expect(w:GetOption('Double-tap speed') == 280 and w:GetOption('Always show the extra bars') == false and w:GetOption('Double tap in combat') == true
+  and w:GetOption('Idle opacity') == 1 and w:GetOption('Size') == 1, 'and the controls show them')
+ w:Expect(not LTDisplay:IsVisible() and math.abs(LTDisplay:GetScale() - 1) < 1e-9, 'and re-applies them')
+
+ -- The panel's own Defaults dialog, "all settings": the panel calls each canvas's OnDefault.
+ w:SetOption('Size', 2)
+ w:Dispatch(w.env.GamepadQuickBarsOptions.OnDefault)
+ w:Expect(db().scale == 1 and w:GetOption('Size') == 1, "the panel's reset-all also resets this page")
 
  w:EnterCombat(); w:Advance(300)
- w:SetOption('COMBAT_TAP', false)
- w:Expect(w:GetOption('COMBAT_TAP') == false, 'turning combat double tap off in combat is stored right away')
+ w:SetOption('Double tap in combat', false)
+ w:Expect(db().combatTap == false and w:GetOption('Double tap in combat') == false, 'turning combat double tap off in combat is stored right away')
  CombatDoubleTap(w, RT)
  w:Expect(w:Resolve(A) == combatRightA, 'it keeps working until combat ends')
  w:Release(RT); w:Advance(120)
@@ -628,11 +695,40 @@ Scenario('options_page', {}, function(w)
  w:Expect(w:Resolve(A) == nil, 'off from the next combat on')
  w:Release(RT); w:Advance(120)
  w:LeaveCombat(); w:Advance(100)
- w:SetOption('COMBAT_TAP', true)
+ w:SetOption('Double tap in combat', true)
  w:EnterCombat(); w:Advance(300)
  CombatDoubleTap(w, RT)
  w:Expect(w:Resolve(A) == combatRightA, 'turned back on out of combat, it works in the next combat')
  w:Release(RT); w:Advance(120)
+end)
+
+-- The page's controls call SmartNavigation setters, which are blocked for addon
+-- code in combat, so a page first opened in combat waits for combat to end.
+Scenario('options_page_in_combat', {}, function(w)
+ Boot(w)
+ local function Blocked()
+  for _, line in ipairs(w.output) do
+   if line:find('BLOCKED') or line:find('ERROR') then return true end
+  end
+  return false
+ end
+ w:EnterCombat(); w:Advance(100)
+ w:OpenOptions()
+ w:Expect(#w:OptionRows() == 0, 'first opened in combat, the page is not built')
+ w:Snapshot('opened in combat')
+ w:LeaveCombat(); w:Advance(100)
+ w:Expect(#w:OptionRows() == 6 and w:GetOption('Double-tap speed') == 280, 'it is built when combat ends, while still shown')
+ w:Snapshot('combat ended')
+
+ w:CloseOptions()
+ w:EnterCombat(); w:Advance(100)
+ w:OpenOptions()
+ w:SetOption('Idle opacity', .5)
+ w:Expect(math.abs(w.env.GamepadQuickBarsDB.opacity - .5) < 1e-9, 'once built, the page works in combat')
+ w:CloseOptions()
+ w:LeaveCombat(); w:Advance(100)
+
+ w:Expect(not Blocked(), 'nothing was blocked and nothing errored')
 end)
 
 return scenarios

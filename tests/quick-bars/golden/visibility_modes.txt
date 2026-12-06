@@ -1,3 +1,4 @@
+[    0] hide GamepadQuickBarsOptions
 [    0] loaded gamepad-quick-bars
 [    0] event ADDON_LOADED "gamepad-quick-bars"
 [    0] event PLAYER_LOGIN
@@ -7,8 +8,8 @@
 [    0] hide GamepadQuickBarsCombatPageRTOwner
 [    0] register driver GamepadQuickBarsCombatPageRTOwner state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] hide GamepadQuickBarsDisplayRT
-[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] register driver GamepadQuickBarsCombatTap tap-clock = "1"
+[    0] register driver GamepadQuickBarsCombatTap state-combat = "[@player,dead][vehicleui][overridebar][possessbar][petbattle] blocked; [combat] combat; peaceful"
 [    0] event PLAYER_ENTERING_WORLD true false
 == snapshot: held (default), idle (t=50 combat=false lockdown=false) ==
 bindings:
@@ -101,7 +102,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -175,7 +176,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -202,7 +203,7 @@ frames:
     @opposite-index = 8
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 7
     scripts: OnLoad(client)
@@ -212,7 +213,7 @@ frames:
     @opposite-index = 7
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 8
     scripts: OnLoad(client)
@@ -436,6 +437,9 @@ frames:
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsOptions Frame shown=false visible=false
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
   <anon top-level Frame 1> Frame shown=true visible=true
     scripts: OnEvent
   <anon top-level Frame 2> Frame shown=true visible=true
@@ -602,7 +606,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -676,7 +680,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -703,7 +707,7 @@ frames:
     @opposite-index = 8
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 7
     scripts: OnLoad(client)
@@ -713,7 +717,7 @@ frames:
     @opposite-index = 7
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 8
     scripts: OnLoad(client)
@@ -937,6 +941,9 @@ frames:
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsOptions Frame shown=false visible=false
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
   GamepadQuickBarsOwner Frame [SecureHandlerStateTemplate] shown=false visible=false size=220x88 at CENTER>UIParent:BOTTOMLEFT(555,324)
     @_onstate-combat = <snippet 70 bytes #1eb212e1>
     @state-combat = "peaceful"
@@ -1090,7 +1097,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -1164,7 +1171,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -1191,7 +1198,7 @@ frames:
     @opposite-index = 8
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 7
     scripts: OnLoad(client)
@@ -1201,7 +1208,7 @@ frames:
     @opposite-index = 7
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 8
     scripts: OnLoad(client)
@@ -1425,6 +1432,9 @@ frames:
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsOptions Frame shown=false visible=false
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
   GamepadQuickBarsOwner Frame [SecureHandlerStateTemplate] shown=false visible=false size=220x88 at CENTER>UIParent:BOTTOMLEFT(555,324)
     @_onstate-combat = <snippet 70 bytes #1eb212e1>
     @state-combat = "peaceful"
@@ -1580,7 +1590,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -1654,7 +1664,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -1681,7 +1691,7 @@ frames:
     @opposite-index = 8
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 7
     scripts: OnLoad(client)
@@ -1691,7 +1701,7 @@ frames:
     @opposite-index = 7
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 8
     scripts: OnLoad(client)
@@ -1915,6 +1925,9 @@ frames:
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsOptions Frame shown=false visible=false
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
   GamepadQuickBarsOwner Frame [SecureHandlerStateTemplate] shown=false visible=false size=220x88 at CENTER>UIParent:BOTTOMLEFT(555,324)
     @_onstate-combat = <snippet 70 bytes #1eb212e1>
     @state-combat = "peaceful"
@@ -2069,7 +2082,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -2143,7 +2156,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -2170,7 +2183,7 @@ frames:
     @opposite-index = 8
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 7
     scripts: OnLoad(client)
@@ -2180,7 +2193,7 @@ frames:
     @opposite-index = 7
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 8
     scripts: OnLoad(client)
@@ -2404,6 +2417,9 @@ frames:
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=false at ALL><Texture>:ALL(0,0)
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 2 Frame> Frame shown=true visible=false at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsOptions Frame shown=false visible=false
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
   GamepadQuickBarsOwner Frame [SecureHandlerStateTemplate] shown=false visible=false size=220x88 at CENTER>UIParent:BOTTOMLEFT(555,324)
     @_onstate-combat = <snippet 70 bytes #1eb212e1>
     @state-combat = "peaceful"
@@ -2574,7 +2590,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -2648,7 +2664,7 @@ frames:
     @key6 = "PAD4"
     @key7 = "PAD2"
     @key8 = "PAD1"
-    @open = <snippet 590 bytes #8945d2be>
+    @open = <snippet 565 bytes #f7ce47c5>
     @ready = true
     @release = <snippet 66 bytes #2e5bb47b>
     @state-combat = "peaceful"
@@ -2675,7 +2691,7 @@ frames:
     @opposite-index = 8
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 7
     scripts: OnLoad(client)
@@ -2685,7 +2701,7 @@ frames:
     @opposite-index = 7
     @read-trigger = <snippet 507 bytes #398b8628>
     @release = <snippet 165 bytes #4aefa77d>
-    @sample = <snippet 1413 bytes #32346baf>
+    @sample = <snippet 1407 bytes #5588c103>
     @sample-trigger = true
     @trigger-index = 8
     scripts: OnLoad(client)
@@ -2909,6 +2925,9 @@ frames:
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 1 Cooldown> Cooldown [CooldownFrameTemplate] shown=true visible=true at ALL><Texture>:ALL(0,0)
           <<GamepadQuickBarsDisplayRT child 9 Frame> child 2 Frame> Frame shown=true visible=true at ALL>parent:ALL(0,0)
             - FontString OVERLAY text="" size=36x0 at BOTTOM>parent:BOTTOM(0,2)
+  GamepadQuickBarsOptions Frame shown=false visible=false
+    scripts: OnEvent OnShow
+    - FontString ARTWORK hidden text=<snippet 49 bytes #e7a9e84a> at CENTER>parent:CENTER(0,0)
   GamepadQuickBarsOwner Frame [SecureHandlerStateTemplate] shown=true visible=true size=220x88 at CENTER>UIParent:BOTTOMLEFT(1045,324)
     @_onstate-combat = <snippet 70 bytes #1eb212e1>
     @state-combat = "peaceful"

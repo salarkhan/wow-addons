@@ -2,12 +2,21 @@ local _, ns = ...
 
 -- CombatTap.lua: double-tap detection that keeps working in combat.
 --
--- Override bindings cannot change in combat, so a SecureHandler frame per trigger
--- samples the physical controller state from inside the restricted environment and,
--- on a double tap, asks the side's combat holder (Binder.lua) to bind the dpad/face buttons
--- to its Page 3 action buttons. Sampling is clocked by a secure attribute driver:
--- the router resets "tap-clock" to 0 every time the state driver manager sets it
--- back to 1, which yields a tick at the manager's update interval.
+-- In combat, addon code can't change key bindings (see Binder.lua for taint and
+-- combat lockdown). So a secure handler frame per trigger samples the physical
+-- controller state from inside the restricted environment and, on a double tap, asks
+-- the side's combat holder (Binder.lua) to bind the dpad/face buttons to its Page 3
+-- action buttons.
+--
+-- The clock: secure code has no timer and no GetTime. We borrow Blizzard's
+-- SecureStateDriverManager, which re-checks every registered condition every
+-- `updatetime` seconds and right after certain events. "tap-clock" is registered
+-- with the constant condition '1'; the router's snippet writes it back to 0, so every
+-- manager pass changes it again, and each change runs our `_onattributechanged`
+-- snippet securely. One change = one tick. Events also cause passes
+-- (SecureStateDriver.lua: target/focus changes, modifier keys, page changes, ...), so
+-- ticks are not evenly spaced: lots of those events during a double tap shorten the
+-- window.
 --
 -- Two frame roles:
 --   router    one frame. Owns the clock, listens for combat state changes, and
@@ -17,11 +26,13 @@ local _, ns = ...
 --             sample/release snippets.
 --
 -- IMPORTANT: the long [[ ... ]] strings below are not normal addon code. They run
--- in the restricted environment: only a small API is available, state lives in frame
--- attributes, and they can use `self`, `control`, `...`, `name` and `value` as set up
--- by the secure templates. Normal Lua comments are fine here; they are just ignored.
+-- in the restricted environment: only a small API is available, and they can't see
+-- addon locals, `ns` or GetTime. They only get frame "handles" (`self`, `control`)
+-- plus `...`, `name` and `value` as set up by the secure templates, so state lives in
+-- frame attributes. GetFrameRef('x') returns a frame stored earlier with
+-- SetFrameRef('x', frame) out of combat. Normal Lua comments inside them are fine.
 --
--- Public API (ns.combatTap): Enabled, Prepare, Owns, IsModifierCVar, Status.
+-- Public API (ns.combatTap): Prepare, Owns, IsModifierCVar, Status.
 
 -- The module table, exported as ns.combatTap for Flyout.lua.
 local input = {}
@@ -34,15 +45,12 @@ local ticking
 -- modifierDrivers[index]: the macro condition currently registered for that trigger's modifier attribute, if any.
 local modifierDrivers = {}
 -- Seconds between samples we ask the state driver manager for while in combat.
+-- Note: that interval is global, so this speeds up every addon's state drivers
+-- (normally 0.2 s) while in combat.
 local sampleInterval = .05
 -- Fallback interval (seconds) if the manager's own interval cannot be read.
 local defaultInterval = .2
--- Emulated keyboard modifiers a gamepad button can be mapped to: {key prefix, CVar that holds the mapped button}.
-local modifiers = {
- {'ALT-', 'GamePadEmulateAlt'},
- {'CTRL-', 'GamePadEmulateCtrl'},
- {'SHIFT-', 'GamePadEmulateShift'},
-}
+local modifiers = ns.modifiers
 
 -- Snippet "read-trigger", run on a receiver. Reads the raw gamepad state and returns
 --   blocked   true if the opposite trigger or either shoulder button is down
@@ -50,7 +58,8 @@ local modifiers = {
 --   released  true if this trigger is known to be up,
 --   held      true if this trigger is known to be down.
 -- If the client exposes no gamepad state to secure code, neither released nor held
--- is true, which `sample` treats as "cannot tell"; /quickbars status reports that.
+-- is true, which `sample` treats as "cannot tell" (/quickbars status shows whether
+-- the state is readable).
 local readTrigger = [[
  local state = GetGamePadState()
  local buttons = state and state.buttons
@@ -125,7 +134,7 @@ local sample = [[
   local holder = self:GetFrameRef("holder")
   if not holder:IsShown() then
    self:SetAttribute("flyout", true)
-   holder:RunAttribute("open", true)
+   holder:RunAttribute("open")
    if not holder:IsShown() then self:SetAttribute("flyout", nil) end
   end
  else
@@ -194,7 +203,9 @@ local stateChange = [[
 ]]
 
 -- Pre-click guard on the holder's action buttons: if the trigger is no longer held,
--- drop the flyout instead of firing the Page 3 action.
+-- drop the flyout instead of firing the Page 3 action. SecureHandlerWrapScript runs
+-- it securely before the button's own OnClick; returning false cancels the click.
+-- Inside it `control` is the holder.
 local guard = [[
  local receiver = control:GetFrameRef("tap-receiver")
  if receiver:GetAttribute("flyout") then
@@ -217,20 +228,21 @@ local function Index(key)
 end
 
 --- Builds the router frame: gives it the state driver manager (to speed up the
---- clock), the shoulder button indices, and the combat state driver. Called once.
+--- clock) and the shoulder button indices. Called once. Its combat state driver is
+--- registered at the end of input.Prepare, once `enabled` and the tap window are set
+--- (see there).
 local function CreateRouter()
  router = CreateFrame('Frame', 'GamepadQuickBarsCombatTap', UIParent, 'SecureHandlerAttributeTemplate')
  local manager = SecureStateDriverManager
- if manager and (not manager.IsForbidden or not manager:IsForbidden()) and manager:IsProtected() then
+ if not manager:IsForbidden() and manager:IsProtected() then
   router:SetFrameRef('state-driver', manager)
  end
  router:SetAttribute('sample-interval', sampleInterval)
  router:SetAttribute('default-interval', defaultInterval)
  router:SetAttribute('update-interval', updateInterval)
- router:SetAttribute('lb-index', Index(GAMEPAD_SHOULDER_LEFT or 'PADLSHOULDER'))
- router:SetAttribute('rb-index', Index(GAMEPAD_SHOULDER_RIGHT or 'PADRSHOULDER'))
+ router:SetAttribute('lb-index', Index(GAMEPAD_SHOULDER_LEFT))
+ router:SetAttribute('rb-index', Index(GAMEPAD_SHOULDER_RIGHT))
  router:SetAttribute('_onattributechanged', stateChange)
- RegisterStateDriver(router, 'combat', ns.combatStateMacro)
 end
 
 --- Builds the receiver for `side` wired to its combat holder, and wraps each of the
@@ -254,24 +266,6 @@ local function CreateReceiver(side)
  side.receiver = receiver
 end
 
--- When a trigger is also mapped to an emulated keyboard modifier, key events arrive
--- as e.g. "CTRL-PAD1" while it is held, so the holder binds that spelling too.
-local function TriggerPrefixes()
- local left, right = '', ''
- for _, entry in ipairs(modifiers) do
-  local prefix, cvar = entry[1], entry[2]
-  local key = C_CVar.GetCVar(cvar)
-  if not ns.IsSecret(key) then
-   if key == sides.left.trigger then
-    left = left .. prefix
-   elseif key == sides.right.trigger then
-    right = right .. prefix
-   end
-  end
- end
- return left, right
-end
-
 --- True if a CVAR_UPDATE name is one of the emulated-modifier CVars, meaning the
 --- key spelling the holders bind may have changed.
 ---@param name any
@@ -283,11 +277,6 @@ function input.IsModifierCVar(name)
   if name == entry[2]:lower() then return true end
  end
  return false
-end
-
---- Whether the combat double-tap setting is on (it defaults to on).
-function input.Enabled()
- return ns.settings.CombatTap()
 end
 
 --- True while this side's receiver opened the currently open flyout. Used to show the combat glow.
@@ -305,14 +294,14 @@ end
 ---@param tapWindow number double-tap window in ms
 function input.Prepare(tapWindow)
  if InCombatLockdown() then return end
- local enabled = input.Enabled()
+ local enabled = ns.settings.CombatTap()
  local supported = false
  if enabled and (sides.left.holder or sides.right.holder) then
   if not router then CreateRouter() end
   for _, side in ipairs(sideList) do
    if side.holder and not side.receiver then CreateReceiver(side) end
   end
-  local prefixes = {TriggerPrefixes()}
+  local prefixes = {ns.TriggerPrefixes()}
   for _, side in ipairs(sideList) do
    local receiver, index = side.receiver, side.index
    if receiver then
@@ -320,13 +309,13 @@ function input.Prepare(tapWindow)
     local available = receiver:GetAttribute('trigger-index') ~= nil
     receiver:SetAttribute('sample-trigger', available)
     supported = supported or available
-    if side.holder then side.holder:SetAttribute('tap-prefix', prefix) end
+    side.holder:SetAttribute('tap-prefix', prefix)
     local condition = available and prefix ~= '' and ('[mod:' .. prefix:sub(1, -2):lower():gsub('-', '/') .. '] down; up') or nil
     if modifierDrivers[index] ~= condition then
      local attribute = 'tap-modifier' .. index
      if modifierDrivers[index] then UnregisterAttributeDriver(router, attribute) end
      if condition then RegisterAttributeDriver(router, attribute, condition) end
-     modifierDrivers[index] = condition or nil
+     modifierDrivers[index] = condition
     end
    end
   end
@@ -349,17 +338,24 @@ function input.Prepare(tapWindow)
   UnregisterAttributeDriver(router, 'tap-clock')
   ticking = nil
  end
+ -- Registered last: RegisterStateDriver evaluates the condition right away, so when
+ -- this first runs in combat (PLAYER_REGEN_DISABLED) the combat handler must already
+ -- see `enabled` and the tap window, or the double tap stays off for that fight.
+ if not router:GetAttribute('state-combat') then RegisterStateDriver(router, 'combat', ns.combatStateMacro) end
 end
 
---- Prints combat double-tap state: on/off, polling interval, and per-trigger input support.
+--- Prints combat double-tap state: on/off, polling interval, whether the controller
+--- state is readable, and per-trigger button lookup.
 function input.Status()
- ns.Print('Combat double-tap: ' .. (input.Enabled() and 'on' or 'off'))
+ ns.Print('Combat double-tap: ' .. (ns.settings.CombatTap() and 'on' or 'off'))
  local interval = router and router:GetAttribute('active-interval')
  if type(interval) == 'number' then ns.Print(('Combat polling interval: %.0f ms'):format(interval * 1000)) end
+ -- The same call secure code makes through GetGamePadState (RestrictedEnvironment.lua).
+ ns.Print('Controller state: ' .. (C_GamePad.GetDeviceMappedState() ~= nil and 'readable' or 'unavailable (combat double tap cannot work)'))
  for _, side in ipairs(sideList) do
   local receiver = side.receiver
   if receiver then
-   local support = receiver:GetAttribute('sample-trigger') and 'physical input detected' or 'physical input unavailable'
+   local support = receiver:GetAttribute('sample-trigger') and 'trigger index resolved' or 'trigger index unavailable'
    ns.Print(side.trigger .. ': ' .. support .. (receiver:GetAttribute('flyout') and ', flyout open' or ''))
   end
  end

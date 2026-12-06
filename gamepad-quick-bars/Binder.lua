@@ -1,7 +1,17 @@
 local _, ns = ...
 
--- Binder.lua: the secure frames that carry the flyout's key bindings. Addons may
--- not change bindings in combat, so there are two kinds:
+-- Binder.lua: the secure frames that carry the flyout's key bindings.
+--
+-- Background for readers new to WoW addons: code from addons is "tainted"
+-- (untrusted). While InCombatLockdown() is true, the game blocks tainted code from
+-- protected actions: changing bindings, and showing, moving or setting attributes on
+-- secure frames. Secure templates can run "restricted snippets", small Lua strings
+-- executed in a sandbox the game trusts. A snippet started by something secure (a key
+-- click, a state driver) may change bindings even in combat. That is why the combat
+-- path lives in strings.
+--
+-- Because bindings can't change from addon code in combat, there are two kinds of
+-- frames:
 --
 --   owner    one secure frame for both sides that carries override bindings OUT of
 --            combat. Gesture.lua/Flyout.lua open it from normal code; it clears its
@@ -34,7 +44,7 @@ binder.onHolderShown = nil
 -- the secure environment, not as normal addon code).
 --   combatRelease  unbind and hide the holder; ends the flyout.
 --   combatOpen     if allowed (ready, in combat, other side not open), bind each key
---                  (plus the modifier-prefixed spelling when `tap` is set) to the
+--                  (plus its modifier-prefixed spelling, see ns.TriggerPrefixes) to the
 --                  holder's action buttons and show it. Showing is what means "open".
 local combatRelease = [[
  if self:IsShown() then
@@ -43,7 +53,6 @@ local combatRelease = [[
  end
 ]]
 local combatOpen = [[
- local tap = ...
  if self:IsShown() or not self:GetAttribute('ready') or self:GetAttribute('state-combat') ~= 'combat' then return end
  local other = self:GetFrameRef('other')
  if other and other:IsShown() then return end
@@ -52,7 +61,7 @@ local combatOpen = [[
   if key then
    local target = self:GetAttribute('button' .. i)
    self:SetBindingClick(true, key, target, 'LeftButton')
-   local prefix = tap and self:GetAttribute('tap-prefix')
+   local prefix = self:GetAttribute('tap-prefix')
    if prefix and prefix ~= '' then self:SetBindingClick(true, prefix .. key, target, 'LeftButton') end
   end
  end
@@ -65,6 +74,10 @@ local function CreateOwner()
  owner = CreateFrame('Frame', 'GamepadQuickBarsOwner', UIParent, 'SecureHandlerStateTemplate')
  owner:Hide()
  owner:SetSize(layout.width, layout.height)
+ -- RegisterStateDriver asks Blizzard's SecureStateDriverManager to evaluate the macro
+ -- condition ('[cond] value; ...') about every 0.2 s and write the result to the
+ -- attribute 'state-combat'. SecureHandlerStateTemplate then runs the snippet in
+ -- '_onstate-combat' securely, with `newstate` set to that value.
  owner:SetAttribute('_onstate-combat', [[
   if newstate == 'combat' then self:ClearBindings(); self:Hide() end
  ]])
@@ -74,6 +87,8 @@ local function CreateOwner()
   buttons[i] = button
   button:SetSize(32, 32)
   button:SetPoint('CENTER', owner, 'CENTER', icon.x, icon.y + layout.contentOffsetY)
+  -- useOnKeyDown fires the action on key down, like the native gamepad buttons.
+  -- AnyUp stays registered so press-and-hold spells get their release.
   button:RegisterForClicks('AnyDown', 'AnyUp')
   button:SetAttribute('type', 'action')
   button:SetAttribute('useOnKeyDown', true)
@@ -96,9 +111,21 @@ function binder.ShowOwner(side, slots)
  owner:Show()
 end
 
---- Installs the owner's priority override bindings for the eight keys.
-function binder.BindOwner()
- for i, key in ipairs(keys) do SetOverrideBindingClick(owner, true, key, buttons[i]:GetName(), 'LeftButton') end
+--- Installs the owner's override bindings for the eight keys of `side`'s flyout.
+--- SetOverrideBindingClick(owner, true, key, name) makes `key` click button `name`, on
+--- top of the player's own bindings, until ClearOverrideBindings(owner). `true` means
+--- priority: it beats non-priority overrides. If the trigger is mapped to an emulated
+--- modifier, presses arrive as e.g. "CTRL-PAD1", so that spelling is bound too (the
+--- combat holders do the same).
+---@param side table
+function binder.BindOwner(side)
+ local left, right = ns.TriggerPrefixes()
+ local prefix = side.name == 'left' and left or right
+ for i, key in ipairs(keys) do
+  local name = buttons[i]:GetName()
+  SetOverrideBindingClick(owner, true, key, name, 'LeftButton')
+  if prefix ~= '' then SetOverrideBindingClick(owner, true, prefix .. key, name, 'LeftButton') end
+ end
 end
 
 --- Out of combat: clears the owner's override bindings and hides it.
