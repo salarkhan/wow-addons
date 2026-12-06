@@ -9,9 +9,11 @@ and as the edge it snaps with. This addon tightens that box to what is actually
 drawn: the chat background on the left and the top of the tabs above. Clamping,
 snapping and the Edit Mode highlight all follow it. Right and bottom are unchanged.
 
-With mouse and keyboard, the button strip moves to the right side of the chat when
-the window is against the left edge (Blizzard's own behavior). The native Gamepad
-UI hides the strip.
+The 32 px this addon removes is where the chat's button strip (menu, channels,
+minimize) sits. The Gamepad UI hides that strip. With mouse and keyboard and the
+chat flush left, the strip is drawn off screen: Blizzard only moves it to the right
+side when the chat's left edge is at or past the screen edge, which Edit Mode never
+allows. Move the chat a little to the right if you need those buttons.
 
 Move the chat in Edit Mode as usual; the position is saved by Edit Mode.
 
