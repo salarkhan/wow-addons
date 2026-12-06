@@ -1,0 +1,6 @@
+## Interface: 16001
+## Title: Gamepad: Radial Extras
+## Notes: Adds a Quick Say wheel (D-pad right) and an Emotes wheel (D-pad down, replacing Toggle Sit) to the Gamepad UI's main menu radial.
+## Version: 0.1.0
+
+RadialExtras.lua
