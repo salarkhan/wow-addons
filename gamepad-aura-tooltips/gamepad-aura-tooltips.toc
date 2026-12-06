@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: Gamepad: Aura Tooltips
+## Notes: The Gamepad UI's automatic buff/debuff tooltips, without one every time an aura gains or loses a stack or is refreshed.
+## Version: 0.1.0
+## SavedVariables: GamepadAuraTooltipsDB
+
+AuraTooltips.lua
