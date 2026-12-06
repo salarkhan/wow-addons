@@ -1,8 +1,8 @@
 # Gamepad: Chat Cycle
 
-While the chat edit box has focus on the native Gamepad UI, D-pad left and right cycle the chat channel: Say, Yell, Guild, Party, Raid, Instance, then any joined numbered channels. A "Switch Channel" prompt appears next to the native footer legend while the binding is live.
+While the chat edit box has focus on the native Gamepad UI, D-pad left and right cycle the chat channel: Say, Yell, then Guild, Party, Raid and Instance when they apply, then your joined numbered channels (disabled ones are skipped). A "Switch Channel" prompt appears next to the native footer legend while the binding is live.
 
-The draft text, caret and focus are left alone. Bindings are cleared in combat and restored when the chat box regains focus.
+The draft text, caret and focus are left alone. Bindings are dropped in combat (the D-pad does its normal thing) and come back automatically after combat while the chat box is focused.
 
 No configuration. No saved variables. No slash commands.
 
