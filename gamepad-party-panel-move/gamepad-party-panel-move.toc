@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Gamepad: Party Panel Move
 ## Notes: Lets you move the party/raid manager panel (markers, ready check, pings) in Edit Mode.
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: GamepadPartyPanelMoveDB
 
 PartyPanelMove.lua

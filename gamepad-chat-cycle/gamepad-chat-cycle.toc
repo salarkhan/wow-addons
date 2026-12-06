@@ -2,6 +2,6 @@
 ## Title: Gamepad: Chat Cycle
 ## IconTexture: Interface\AddOns\gamepad-chat-cycle\icon.png
 ## Notes: While the chat box has focus, D-pad left/right cycles the chat channel. Native Gamepad UI only.
-## Version: 0.1.0
+## Version: 0.1.1
 
 ChatCycle.lua
