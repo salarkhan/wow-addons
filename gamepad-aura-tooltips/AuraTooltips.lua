@@ -87,7 +87,29 @@ local function ShouldProcess()
  return true
 end
 
---- True if the aura (an AuraData table) is on the block list.
+--- True if addon code may use `value`. The game can make aura data "secret":
+--- every aura in restricted content (C_Secrets.ShouldAurasBeSecret), and some
+--- auras anywhere (C_Secrets.ShouldUnitAuraInstanceBeSecret). A UNIT_AURA that
+--- carries one has secret fields (isFullUpdate, addedAuras, ...), and an aura
+--- icon showing one has a secret buttonInfo.auraInstanceID. Testing, comparing or
+--- looping over a secret value from addon code errors, so check first.
+--- issecretvalue and type are safe on any value, nil included (Blizzard's /dump,
+--- Blizzard_SharedXML/Dump.lua, calls both on anything while forced insecure).
+--- A table can be plain itself but flagged so that reading it gives secrets;
+--- canaccesstable catches that.
+local function Readable(value)
+ if issecretvalue(value) then return false end
+ return type(value) ~= 'table' or canaccesstable(value)
+end
+
+--- True if every AuraData field this addon reads is readable.
+local function ReadableAura(aura)
+ return Readable(aura) and Readable(aura.auraInstanceID) and Readable(aura.spellId)
+  and Readable(aura.name) and Readable(aura.isHarmful)
+end
+
+--- True if the aura (an AuraData table that passed ReadableAura) is on the block
+--- list.
 local function Blocked(aura)
  return db.blocked[aura.spellId] or db.blocked[aura.name:lower()] or false
 end
@@ -96,7 +118,10 @@ end
 local function FindButton(auraInstanceID)
  for _, frame in ipairs({ BuffFrame, DebuffFrame, ExternalDefensivesFrame }) do
   for _, button in ipairs(frame.auraFrames) do
-   if button.hasValidInfo and button.buttonInfo.auraInstanceID == auraInstanceID then
+   -- hasValidInfo is a plain true/false Blizzard sets, and buttonInfo a plain
+   -- table it builds, but the ID inside is secret for a secret aura (never ours).
+   local id = button.hasValidInfo and Readable(button.buttonInfo) and button.buttonInfo.auraInstanceID
+   if Readable(id) and id == auraInstanceID then
     return button
    end
   end
@@ -169,23 +194,32 @@ end
 --- "everything was reloaded" (login, zoning), not "you just got these auras", so
 --- like Blizzard we show nothing for it.
 local function OnUnitAura(unit, info)
- if not Active() or unit ~= Unit() or info.isFullUpdate then return end
- -- In restricted content the game can hide aura details from addons ("secret"
- -- values), and using them would error. Blizzard's own tooltip is off, so we just
- -- show nothing then.
- if C_Secrets.ShouldAurasBeSecret() then return end
- for _, aura in ipairs(info.addedAuras or {}) do
-  if not Blocked(aura) then Add(aura.auraInstanceID, aura.isHarmful) end
+ if not Active() or unit ~= Unit() then return end
+ -- Secret aura data (see Readable) is skipped: no tooltip for it. Check before
+ -- reading anything, isFullUpdate included.
+ if C_Secrets.ShouldAurasBeSecret() or not Readable(info) or not Readable(info.isFullUpdate)
+  or info.isFullUpdate then
+  return
  end
- if db.stacks then
-  for _, auraInstanceID in ipairs(info.updatedAuraInstanceIDs or {}) do
-   -- Updates only carry the ID, so look the aura up for the block list check.
-   local aura = C_UnitAuras.GetAuraDataByAuraInstanceID(unit, auraInstanceID)
-   if aura and not Blocked(aura) then Add(auraInstanceID) end
+ local added, updated, removed = info.addedAuras, info.updatedAuraInstanceIDs, info.removedAuraInstanceIDs
+ if Readable(added) then
+  for _, aura in ipairs(added or {}) do
+   if ReadableAura(aura) and not Blocked(aura) then Add(aura.auraInstanceID, aura.isHarmful) end
   end
  end
- for _, auraInstanceID in ipairs(info.removedAuraInstanceIDs or {}) do
-  Remove(auraInstanceID)
+ if db.stacks and Readable(updated) then
+  for _, auraInstanceID in ipairs(updated or {}) do
+   -- Updates only carry the ID, so look the aura up for the block list check.
+   local aura = Readable(auraInstanceID) and C_UnitAuras.GetAuraDataByAuraInstanceID(unit, auraInstanceID)
+   if aura and ReadableAura(aura) and not Blocked(aura) then Add(auraInstanceID) end
+  end
+ end
+ -- If the removals are secret, a queued aura that went away is still dropped:
+ -- ShowNext finds no icon for it, or its hide timer runs out.
+ if Readable(removed) then
+  for _, auraInstanceID in ipairs(removed or {}) do
+   if Readable(auraInstanceID) then Remove(auraInstanceID) end
+  end
  end
  ShowNext()
 end
@@ -281,7 +315,11 @@ SlashCmdList.GAMEPADAURATOOLTIPS = function(message)
   if C_Secrets.ShouldAurasBeSecret() then Print('The game is hiding aura details right now.') return end
   for _, filter in ipairs({ 'HELPFUL', 'HARMFUL' }) do
    AuraUtil.ForEachAura(Unit(), filter, nil, function(aura)
-    Print(('%s (%d)%s'):format(aura.name, aura.spellId, Blocked(aura) and ' - blocked' or ''))
+    if ReadableAura(aura) then
+     Print(('%s (%d)%s'):format(aura.name, aura.spellId, Blocked(aura) and ' - blocked' or ''))
+    else
+     Print('(an aura the game hides from addons)')
+    end
    end, true)
   end
  elseif command == 'status' then

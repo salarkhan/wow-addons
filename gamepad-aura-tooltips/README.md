@@ -35,7 +35,8 @@ writes it on logout or `/reload`. That means:
   game's own version stays off until you run
   `/console GamepadShowAutoAuraTooltip 1`.
 
-In content where the game hides aura details from addons, no tooltips show.
+The game hides some aura details from addons ("secret" values): every aura in
+restricted content, and some auras anywhere. Those auras get no tooltip.
 
 ## Commands
 
